@@ -107,3 +107,26 @@ describe("isJsonSafe", () => {
 		expect(isJsonSafe({ x: shared, y: shared })).toBe(true);
 	});
 });
+
+describe("comments, effects, previews, views and backgrounds", () => {
+	it("keeps what is valid and drops the rest", () => {
+		expect(
+			readNode({
+				comments: [{ id: "c", text: "hi", created: 1, replies: [{ id: "r", text: "yo", created: 2 }] }, { id: "x" }],
+				effect: "glow",
+				live: "daily",
+				sticker: true,
+			}),
+		).toEqual({ comments: [{ id: "c", text: "hi", created: 1, replies: [{ id: "r", text: "yo", created: 2 }] }], effect: "glow", live: "daily", sticker: true });
+		expect(readNode({ comments: "no", effect: "boom", live: "weekly", sticker: 1, preview: { description: "no title" } })).toEqual({});
+	});
+	it("takes pictures of previews from web addresses only", () => {
+		expect(readNode({ preview: { title: "T", image: "https://e.com/a.png" } }).preview).toEqual({ title: "T", image: "https://e.com/a.png" });
+		expect(readNode({ preview: { title: "T", image: "javascript:alert(1)" } }).preview?.image).toBeUndefined();
+	});
+	it("reads views, backgrounds and edge flow", () => {
+		expect(readRoot({ v: 1, views: [{ id: "v", name: "A", x: 1, y: 2, zoom: 0 }, { id: "w" }], background: { color: "#112233", fit: "tile", opacity: 3 } })).toEqual({ v: 1, views: [{ id: "v", name: "A", x: 1, y: 2, zoom: 0 }], background: { color: "#112233", fit: "tile" } });
+		expect(readEdge({ flow: "dots" })).toEqual({ flow: "dots" });
+		expect(readEdge({ flow: "fast" })).toEqual({});
+	});
+});

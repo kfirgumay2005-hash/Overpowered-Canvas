@@ -1,0 +1,84 @@
+body.opc-mod-comments .opc-comment-badge {
+	position: absolute;
+	top: -12px;
+	inset-inline-end: 10px;
+	display: flex;
+	align-items: center;
+	gap: 3px;
+	height: 24px;
+	padding: 0 7px;
+	border-radius: 12px;
+	background-color: var(--interactive-accent);
+	color: var(--text-on-accent);
+	font-size: 12px;
+	font-weight: var(--font-semibold);
+	cursor: pointer;
+	z-index: 1;
+	pointer-events: auto;
+}
+body.opc-mod-comments .opc-comment-badge.is-done {
+	background-color: var(--background-modifier-border);
+	color: var(--text-muted);
+}
+body.opc-mod-comments .opc-comment-badge > span {
+	display: inline-flex;
+}
+body.opc-mod-comments .opc-comment-badge .svg-icon {
+	width: 13px;
+	height: 13px;
+}
+body.opc-mod-comments .opc-comments {
+	width: min(320px, calc(100vw - 16px));
+	padding: var(--size-4-2);
+}
+body.opc-mod-comments .opc-comment-none {
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+	padding-bottom: var(--size-4-2);
+}
+body.opc-mod-comments .opc-comment {
+	padding: var(--size-4-1) 0 var(--size-4-2);
+}
+body.opc-mod-comments .opc-comment + .opc-comment:not(.mod-reply) {
+	border-top: 1px solid var(--background-modifier-border);
+}
+body.opc-mod-comments .opc-comment.mod-reply {
+	padding-bottom: 0;
+	padding-inline-start: var(--size-4-2);
+	border-inline-start: 2px solid var(--background-modifier-border);
+	margin-top: var(--size-4-1);
+}
+body.opc-mod-comments .opc-comment.is-done > .opc-comment-text {
+	color: var(--text-faint);
+	text-decoration: line-through;
+}
+body.opc-mod-comments .opc-comment-head {
+	display: flex;
+	align-items: center;
+	min-height: 24px;
+}
+body.opc-mod-comments .opc-comment-who {
+	flex: 1;
+	font-size: var(--font-ui-smaller);
+	color: var(--text-muted);
+}
+body.opc-mod-comments .opc-comment-text {
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	font-size: var(--font-ui-small);
+	user-select: text;
+}
+body.opc-mod-comments .opc-comment-field {
+	display: flex;
+	gap: var(--size-4-1);
+	margin-top: var(--size-4-1);
+}
+body.opc-mod-comments .opc-comment-field textarea {
+	flex: 1;
+	min-width: 0;
+	min-height: 30px;
+	field-sizing: content;
+	max-height: 140px;
+	resize: none;
+	font-size: var(--font-ui-small);
+}

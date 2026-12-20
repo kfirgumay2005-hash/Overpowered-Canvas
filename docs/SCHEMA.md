@@ -81,6 +81,10 @@ interface OpcRoot {                       // file root "x-opc"
                                           // page of the canvas ("" = main) → top-left of its stack of sheets
                                           // (board px, 1 mm = 96/25.4 px) and sheets added by hand
   };
+  views?: { id: string; name: string; x: number; y: number; zoom: number; page?: string }[];
+                                          // saved views, in the order they are listed (absent page = main page)
+  background?: { color?: string; image?: string; fit?: "cover" | "contain" | "tile"; opacity?: number };
+                                          // the board's own background; image = vault path, opacity 0–1 of it
 }
 
 // "right" | "left" | "down" | "up" | "balanced" | "radial" | "layered-right" | "layered-left" |
@@ -124,6 +128,13 @@ interface OpcNode {
   revealLayers?: string[];                // layer ids revealed when a presentation (edges, frames) reaches this card
   smartGroup?: string;                    // smart group id: cards sharing it select and move as one
                                           // (no frame); copies get a fresh id, a lone copy none
+  comments?: { id: string; text: string; created: number; author?: string; done?: boolean;
+    replies?: { id: string; text: string; created: number; author?: string }[] }[];  // created = Unix ms
+  effect?: "glow" | "neon" | "shadow" | "glass" | "aurora" | "pulse";
+  live?: "daily";                         // a note card that always shows today's daily note
+  preview?: { title: string; description?: string; site?: string; image?: string };
+                                          // link cards: shown instead of the live page; image = https address
+  sticker?: boolean;                      // a picture without a card around it
 }
 
 interface OpcEdge {
@@ -138,6 +149,7 @@ interface OpcEdge {
   styles?: Record<string, string>;
   auto?: boolean;                         // made by auto-edges from a frontmatter property
   bent?: boolean;                         // `route` was set by auto layout (no clear side); a later layout may clear it
+  flow?: "dots" | "dashes";               // moving marks along the edge, in its direction
 }
 
 interface Stroke {

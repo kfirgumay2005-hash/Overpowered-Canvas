@@ -61,6 +61,15 @@
 @import "./modules/text-highlight/styles.css";
 @import "./modules/bar-buttons/styles.css";
 @import "./modules/flowchart-review/styles.css";
+@import "./modules/comments/styles.css";
+@import "./modules/effects/styles.css";
+@import "./modules/link-previews/styles.css";
+@import "./modules/board-background/styles.css";
+@import "./modules/mermaid/styles.css";
+@import "./modules/board-filter/styles.css";
+@import "./modules/saved-views/styles.css";
+@import "./modules/pinned-cards/styles.css";
+@import "./modules/stickers/styles.css";
 
 .opc-setting-note {
 	color: var(--text-warning);

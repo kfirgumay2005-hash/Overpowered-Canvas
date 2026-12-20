@@ -1,0 +1,20 @@
+/* Under everything on the board, over the theme's own color. Fixed to the view: it doesn't pan. */
+body.opc-mod-board-background .opc-board-background,
+body.opc-mod-board-background .opc-board-picture {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+}
+body.opc-mod-board-background .opc-board-picture {
+	background-position: center;
+	background-repeat: no-repeat;
+}
+body.opc-mod-board-background .opc-board-picture.mod-cover {
+	background-size: cover;
+}
+body.opc-mod-board-background .opc-board-picture.mod-contain {
+	background-size: contain;
+}
+body.opc-mod-board-background .opc-board-picture.mod-tile {
+	background-repeat: repeat;
+}

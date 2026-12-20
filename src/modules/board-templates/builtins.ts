@@ -6,7 +6,7 @@ import type { CanvasEdgeData, CanvasFileData, CanvasNodeData } from "../../data/
 import type { I18nKey, Translate } from "../../i18n";
 import { STICKY_COLORS } from "../sticky-notes/logic";
 
-export const BUILTIN_IDS = ["kanban", "swot", "retro", "weekly", "mindmap", "flowchart"] as const;
+export const BUILTIN_IDS = ["kanban", "swot", "retro", "weekly", "mindmap", "flowchart", "timeline", "business", "lean"] as const;
 export type BuiltinId = (typeof BUILTIN_IDS)[number];
 
 export const BUILTIN_ICONS: Record<BuiltinId, string> = {
@@ -16,6 +16,9 @@ export const BUILTIN_ICONS: Record<BuiltinId, string> = {
 	weekly: "calendar-days",
 	mindmap: "network",
 	flowchart: "workflow",
+	timeline: "chart-no-axes-gantt",
+	business: "briefcase",
+	lean: "rocket",
 };
 
 let seq = 0;
@@ -113,6 +116,57 @@ function flowchart(t: Translate): CanvasFileData {
 	};
 }
 
+/** A line of time with events above and below it in turn. */
+function timeline(t: Translate): CanvasFileData {
+	const nodes: CanvasNodeData[] = [];
+	const edges: CanvasEdgeData[] = [];
+	let last: CanvasNodeData | null = null;
+	for (let i = 0; i < 5; i++) {
+		const x = i * 300;
+		const date = text(t("templates.timeline.date", { n: i + 1 }), x, 0, 160, 60, { color: "6", "x-opc": { shape: "terminal", align: "center" } });
+		const above = i % 2 === 0;
+		const event = text(t("templates.timeline.event"), x - 40, above ? -200 : 160, 240, 100);
+		const join = above ? edge(date, "top", event, "bottom") : edge(date, "bottom", event, "top");
+		join.toEnd = "none";
+		nodes.push(date, event);
+		edges.push(join);
+		if (last) edges.push(edge(last, "right", date, "left"));
+		last = date;
+	}
+	return { nodes, edges };
+}
+
+type Cell = [label: I18nKey, color: string, x: number, y: number, width: number, height: number];
+const cells = (t: Translate, list: Cell[]): CanvasFileData => ({ nodes: list.map(([label, color, x, y, w, h]) => group(t(label), x * 320, y * 300, w * 320 - 20, h * 300 - 40, { color })), edges: [] });
+
+function business(t: Translate): CanvasFileData {
+	return cells(t, [
+		["templates.business.partners", "5", 0, 0, 1, 2],
+		["templates.business.activities", "5", 1, 0, 1, 1],
+		["templates.business.resources", "5", 1, 1, 1, 1],
+		["templates.business.value", "6", 2, 0, 1, 2],
+		["templates.business.relationships", "4", 3, 0, 1, 1],
+		["templates.business.channels", "4", 3, 1, 1, 1],
+		["templates.business.segments", "4", 4, 0, 1, 2],
+		["templates.business.costs", "1", 0, 2, 2.5, 1],
+		["templates.business.revenue", "3", 2.5, 2, 2.5, 1],
+	]);
+}
+
+function lean(t: Translate): CanvasFileData {
+	return cells(t, [
+		["templates.lean.problem", "1", 0, 0, 1, 2],
+		["templates.lean.solution", "5", 1, 0, 1, 1],
+		["templates.lean.metrics", "5", 1, 1, 1, 1],
+		["templates.business.value", "6", 2, 0, 1, 2],
+		["templates.lean.advantage", "4", 3, 0, 1, 1],
+		["templates.business.channels", "4", 3, 1, 1, 1],
+		["templates.business.segments", "4", 4, 0, 1, 2],
+		["templates.business.costs", "1", 0, 2, 2.5, 1],
+		["templates.business.revenue", "3", 2.5, 2, 2.5, 1],
+	]);
+}
+
 export function builtinTemplate(which: BuiltinId, t: Translate, weekStartsSunday: boolean): CanvasFileData {
 	seq = 0;
 	switch (which) {
@@ -128,5 +182,11 @@ export function builtinTemplate(which: BuiltinId, t: Translate, weekStartsSunday
 			return mindmap(t);
 		case "flowchart":
 			return flowchart(t);
+		case "timeline":
+			return timeline(t);
+		case "business":
+			return business(t);
+		case "lean":
+			return lean(t);
 	}
 }

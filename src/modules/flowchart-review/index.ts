@@ -7,7 +7,9 @@ import { normalizePath, setIcon, setTooltip, Setting, TFile, type TAbstractFile 
 import { defineModule, type ModuleContext } from "../../core/module";
 import type { CanvasFileData } from "../../data/json-canvas";
 import type { CanvasLike, CanvasViewLike } from "../../internals/types";
+import { findFlashcards, type Flashcard } from "./cards";
 import { findFlowcharts, type Flowchart } from "./find";
+import { goToCard, openCanvas } from "../shared";
 import { ANSWER_MODES, ReviewModal, type AnswerMode, type ReviewHost } from "./review-modal";
 import { dropPath, emptyData, entryFor, movePath, NOTE_NAME, parseNote, resetChanged, setEntry, writeNote, type ReviewData } from "./store";
 
@@ -16,6 +18,10 @@ export interface FlowchartReviewSettings {
 	groupName: string;
 	/** Canvases with this tag are reviewed whole. */
 	tag: string;
+	/** Groups with this label hold flashcards. */
+	cardGroup: string;
+	/** Canvases with this tag hold flashcards. */
+	cardTag: string;
 	/** How many words of the first card name a chart. */
 	nameWords: number;
 	/** Review with every card as a plain square. */
@@ -36,7 +42,7 @@ export const reviewSnapshot = (): ReviewData | null => snapshot;
 class ReviewStore {
 	private cache: ReviewData | null = null;
 	private readonly listeners = new Set<() => void>();
-	private readonly parsed = new Map<string, { mtime: number; charts: Flowchart[]; key: string }>();
+	private readonly parsed = new Map<string, { mtime: number; charts: Flowchart[]; cards: Flashcard[]; key: string }>();
 
 	constructor(private readonly ctx: Ctx) {}
 
@@ -97,12 +103,22 @@ class ReviewStore {
 		for (const cb of this.listeners) cb();
 	}
 
-	/** Every chart to review in the vault; canvases are parsed again only when they changed. */
+	/** Every chart to review in the vault. */
 	async charts(): Promise<Flowchart[]> {
+		return (await this.scan()).flatMap((c) => c.charts);
+	}
+
+	async flashcards(): Promise<Flashcard[]> {
+		return (await this.scan()).flatMap((c) => c.cards);
+	}
+
+	/** What each canvas has to review; canvases are parsed again only when they changed. */
+	private async scan(): Promise<{ charts: Flowchart[]; cards: Flashcard[] }[]> {
 		const { vault } = this.ctx.app;
-		const { groupName, tag } = this.ctx.settings;
-		const key = `${groupName}\u0000${tag}`;
-		const out: Flowchart[] = [];
+		const { groupName, tag, cardGroup, cardTag } = this.ctx.settings;
+		const key = [groupName, tag, cardGroup, cardTag].join("\u0000");
+		const find = (path: string, data: CanvasFileData) => ({ charts: findFlowcharts(path, data, { groupName, tag }), cards: findFlashcards(path, data, { groupName: cardGroup, tag: cardTag }) });
+		const out: { charts: Flowchart[]; cards: Flashcard[] }[] = [];
 		// Open canvases as they are now: an edit may not be saved to the file yet.
 		const live = new Map<string, CanvasFileData>();
 		for (const c of this.ctx.canvases()) if (c.view.file) live.set(c.view.file.path, c.getData());
@@ -110,21 +126,21 @@ class ReviewStore {
 			if (file.extension !== "canvas") continue;
 			const now = live.get(file.path);
 			if (now) {
-				out.push(...findFlowcharts(file.path, now, { groupName, tag }));
+				out.push(find(file.path, now));
 				continue;
 			}
 			let entry = this.parsed.get(file.path);
 			if (!entry || entry.mtime !== file.stat.mtime || entry.key !== key) {
-				let charts: Flowchart[] = [];
+				let found: { charts: Flowchart[]; cards: Flashcard[] } = { charts: [], cards: [] };
 				try {
-					charts = findFlowcharts(file.path, JSON.parse((await vault.cachedRead(file)) || "{}") as CanvasFileData, { groupName, tag });
+					found = find(file.path, JSON.parse((await vault.cachedRead(file)) || "{}") as CanvasFileData);
 				} catch {
-					charts = [];
+					// Not a valid canvas file.
 				}
-				entry = { mtime: file.stat.mtime, charts, key };
+				entry = { mtime: file.stat.mtime, ...found, key };
 				this.parsed.set(file.path, entry);
 			}
-			out.push(...entry.charts);
+			out.push(entry);
 		}
 		return out;
 	}
@@ -144,12 +160,12 @@ export const flowchartReviewModule = defineModule<FlowchartReviewSettings>({
 	description: "flowchartReview.desc",
 	group: "data",
 	defaultEnabled: true,
-	defaultSettings: { groupName: "toreview", tag: "toreview", nameWords: 4, squares: false, answerMode: "type" },
+	defaultSettings: { groupName: "toreview", tag: "toreview", cardGroup: "flashcards", cardTag: "flashcards", nameWords: 4, squares: false, answerMode: "type" },
 	sanitizeSettings: (raw, defaults) => {
 		const r = (raw ?? {}) as Partial<Record<keyof FlowchartReviewSettings, unknown>>;
 		const text = (v: unknown, d: string) => (typeof v === "string" && v.trim() ? v.trim() : d);
 		const words = typeof r.nameWords === "number" && Number.isFinite(r.nameWords) ? Math.min(20, Math.max(1, Math.round(r.nameWords))) : defaults.nameWords;
-		return { groupName: text(r.groupName, defaults.groupName), tag: text(r.tag, defaults.tag).replace(/^#/, ""), nameWords: words, squares: r.squares === true, answerMode: ANSWER_MODES.includes(r.answerMode as AnswerMode) ? (r.answerMode as AnswerMode) : defaults.answerMode };
+		return { groupName: text(r.groupName, defaults.groupName), tag: text(r.tag, defaults.tag).replace(/^#/, ""), cardGroup: text(r.cardGroup, defaults.cardGroup), cardTag: text(r.cardTag, defaults.cardTag).replace(/^#/, ""), nameWords: words, squares: r.squares === true, answerMode: ANSWER_MODES.includes(r.answerMode as AnswerMode) ? (r.answerMode as AnswerMode) : defaults.answerMode };
 	},
 
 	enable(ctx) {
@@ -180,6 +196,20 @@ export const flowchartReviewModule = defineModule<FlowchartReviewSettings>({
 					return setEntry(d, chart.key, next);
 				}),
 			rate: (chart, state) => store.update((d) => setEntry(d, chart.key, { ...entryFor(d, chart.key, chart.hash), state })),
+			scanCards: async () => {
+				const cards = await store.flashcards();
+				const data = await store.read();
+				return cards.map((card) => ({ card, entry: entryFor(data, card.key, card.hash) }));
+			},
+			rateCard: async (card, state, rating) => {
+				await store.update((d) => setEntry(d, card.key, { ...entryFor(d, card.key, card.hash), state }));
+				ctx.events.emit("flashcard-reviewed", card.path, card.nodeId, rating);
+			},
+			revealCard: async (card) => {
+				const file = app.vault.getAbstractFileByPath(card.path);
+				const canvas = file instanceof TFile ? await openCanvas(ctx, file) : null;
+				if (canvas) goToCard(canvas, card.nodeId);
+			},
 			reveal: async (chart) => {
 				const file = app.vault.getAbstractFileByPath(chart.path);
 				if (!(file instanceof TFile)) return;
@@ -225,7 +255,7 @@ export const flowchartReviewModule = defineModule<FlowchartReviewSettings>({
 			}),
 		);
 		ctx.onSettingsChange((next, prev) => {
-			if (next.groupName !== prev.groupName || next.tag !== prev.tag || next.nameWords !== prev.nameWords) store.invalidate();
+			if (next.groupName !== prev.groupName || next.tag !== prev.tag || next.cardGroup !== prev.cardGroup || next.cardTag !== prev.cardTag || next.nameWords !== prev.nameWords) store.invalidate();
 		});
 
 		// The side bar (shown) and the bottom bar (off until turned on in Customize the bars).
@@ -241,7 +271,7 @@ export const flowchartReviewModule = defineModule<FlowchartReviewSettings>({
 	},
 
 	renderSettings(el, ctx) {
-		const text = (name: "groupName" | "tag", key: "flowchartReview.groupName" | "flowchartReview.tag") =>
+		const text = (name: "groupName" | "tag" | "cardGroup" | "cardTag", key: "flowchartReview.groupName" | "flowchartReview.tag" | "flashcards.group" | "flashcards.tag") =>
 			new Setting(el)
 				.setName(ctx.t(`${key}.name`))
 				.setDesc(ctx.t(`${key}.desc`))
@@ -250,11 +280,13 @@ export const flowchartReviewModule = defineModule<FlowchartReviewSettings>({
 						.setPlaceholder(ctx.settings[name])
 						.setValue(ctx.settings[name])
 						.onChange((v) => {
-							if (v.trim()) void ctx.updateSettings({ [name]: name === "tag" ? v.trim().replace(/^#/, "") : v.trim() });
+							if (v.trim()) void ctx.updateSettings({ [name]: name === "tag" || name === "cardTag" ? v.trim().replace(/^#/, "") : v.trim() });
 						}),
 				);
 		text("groupName", "flowchartReview.groupName");
 		text("tag", "flowchartReview.tag");
+		text("cardGroup", "flashcards.group");
+		text("cardTag", "flashcards.tag");
 		new Setting(el)
 			.setName(ctx.t("flowchartReview.nameWords.name"))
 			.setDesc(ctx.t("flowchartReview.nameWords.desc"))

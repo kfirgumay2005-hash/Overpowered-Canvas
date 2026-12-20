@@ -27,3 +27,51 @@ export function desiredAutoEdges(
 	}
 	return out;
 }
+
+/** An edge between two note cards, as the write-back sees it. */
+export interface NoteEdge {
+	id: string;
+	/** Paths of the notes at its ends. */
+	from: string;
+	to: string;
+	label: string;
+	fromNode: string;
+	toNode: string;
+}
+
+export interface PropertyChange {
+	/** The note to change. */
+	path: string;
+	property: string;
+	/** The note linked to. */
+	target: string;
+	add: boolean;
+}
+
+/**
+ * What drawing, deleting and renaming edges means for the notes' properties. An edge whose cards
+ * are gone too was not taken back by hand: its link stays.
+ */
+export function edgeChanges(before: readonly NoteEdge[], now: readonly NoteEdge[], cards: ReadonlySet<string>, propertyOf: (label: string) => string): PropertyChange[] {
+	const key = (e: NoteEdge) => `${e.from}\u0000${propertyOf(e.label)}\u0000${e.to}`;
+	const had = new Set(before.map(key));
+	const has = new Set(now.map(key));
+	const out = new Map<string, PropertyChange>();
+	const change = (e: NoteEdge, add: boolean) => out.set(key(e), { path: e.from, property: propertyOf(e.label), target: e.to, add });
+	for (const e of now) if (e.from !== e.to && !had.has(key(e))) change(e, true);
+	for (const e of before) if (e.from !== e.to && !has.has(key(e)) && cards.has(e.fromNode) && cards.has(e.toNode)) change(e, false);
+	return [...out.values()];
+}
+
+/** A property's list of links with one added or taken out; null when nothing changes. */
+export function withLink(value: unknown, link: string, isTarget: (link: string) => boolean, add: boolean): unknown[] | null {
+	const list: unknown[] = Array.isArray(value) ? [...(value as unknown[])] : value == null || value === "" ? [] : [value];
+	const at = list.findIndex((v) => {
+		const path = linkPath(v);
+		return path !== null && isTarget(path);
+	});
+	if (add) return at >= 0 ? null : [...list, link];
+	if (at < 0) return null;
+	list.splice(at, 1);
+	return list;
+}

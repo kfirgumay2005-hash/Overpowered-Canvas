@@ -2807,6 +2807,7 @@ const vault: TutorialDefinition = {
 		{ module: "auto-link", key: "scope" },
 		{ module: "auto-link", key: "notes" },
 		{ module: "auto-link", key: "excludedTitles" },
+		{ module: "auto-edges", key: "writeBack" },
 	],
 	files: (t) => {
 		const body = t("tut.vault.note.body");
@@ -2884,6 +2885,20 @@ const vault: TutorialDefinition = {
 				const key = typeof property === "string" && property.trim() ? property.trim() : "canvas-edges";
 				await setProperty(rt, "hotel", key, [`[[${noteName(rt.t, "tickets")}]]`]);
 			},
+		},
+		{
+			title: "tut.vault.writeBack.title",
+			body: "tut.vault.writeBack.body",
+			task: "tut.vault.writeBack.task",
+			touch: "tut.vault.writeBack.touch",
+			focus: ["k-pass", "k-hotel"],
+			enter: (rt) => rt.setSetting("auto-edges", "writeBack", true),
+			check: (rt) => {
+				const file = rt.app.vault.getFileByPath(notePath(rt.t, rt.folder, "passport"));
+				const links = file ? rt.app.metadataCache.getFileCache(file)?.frontmatterLinks : undefined;
+				return !!links?.some((l) => l.link.endsWith(noteName(rt.t, "hotel")));
+			},
+			demo: (rt) => void rt.add([], [edge(randomId(), "k-pass", "right", "k-hotel", "left")]),
 		},
 		{
 			title: "tut.vault.autolink.title",
@@ -3103,6 +3118,7 @@ const big: TutorialDefinition = {
 			},
 		},
 		{ title: "tut.big.s3.title", body: "tut.big.s3.body" },
+		{ title: "tut.big.photos.title", body: "tut.big.photos.body" },
 	],
 };
 
@@ -4039,6 +4055,7 @@ const images: TutorialDefinition = {
 				closeDialog(EXPORT_DIALOG);
 			},
 		},
+		{ title: "tut.images.copy.title", body: "tut.images.copy.body", focus: ["i-photo"] },
 		{ title: "tut.images.s5.title", body: "tut.images.s5.body" },
 	],
 };
@@ -4650,6 +4667,8 @@ const review: TutorialDefinition = {
 			fsCard("rv-2", t("tut.review.board.c2"), 0, 120, 260, 130, "decision"),
 			fsCard("rv-3", t("tut.review.board.c3"), 20, 330, 220, 80, "process"),
 			fsCard("rv-4", t("tut.review.board.c4"), 350, 145, 220, 80, "process"),
+			group("rv-flash", "flashcards", 720, -60, 380, 300),
+			card("rv-q", t("tut.review.board.q"), 760, 0, 300, 200),
 		],
 		edges: [
 			edge("rv-e1", "rv-1", "bottom", "rv-2", "top"),
@@ -4803,8 +4822,438 @@ const review: TutorialDefinition = {
 				closeDialog(REVIEW_DIALOG);
 			},
 		},
+		{
+			title: "tut.review.cards.title",
+			body: "tut.review.cards.body",
+			task: "tut.review.cards.task",
+			touch: "tut.review.cards.touch",
+			focus: ["rv-flash"],
+			enter: (rt) => {
+				reviewVisit.reset();
+				// The group's name can be another one in the settings.
+				const name = rt.setting("flowchart-review", "cardGroup");
+				const node = rt.node("rv-flash");
+				if (node && typeof name === "string" && name.trim() && node.getData().label !== name) node.setData({ ...node.getData(), label: name });
+			},
+			check: (rt) => rt.seen("flashcard-reviewed") && !dialogOpen(REVIEW_DIALOG),
+			demo: async (rt) => {
+				await openReview(rt);
+				await rt.wait(700);
+				activeDocument.querySelector<HTMLElement>(`${REVIEW_DIALOG} .opc-flashcards-start`)?.click();
+				await rt.wait(1200);
+				// Never rate a card of the user's own.
+				const shown = activeDocument.querySelector<HTMLElement>(`${REVIEW_DIALOG} .opc-flashcard`)?.dataset.key ?? "";
+				if (!shown.startsWith(`${rt.canvas.view.file?.path ?? ""}::`)) return closeDialog(REVIEW_DIALOG);
+				activeDocument.querySelector<HTMLElement>(`${REVIEW_DIALOG} .opc-flashcard-show`)?.click();
+				await rt.wait(1500);
+				activeDocument.querySelector<HTMLElement>(`${REVIEW_DIALOG} .opc-review-rates button[data-rating="3"]`)?.click();
+				await rt.wait(1000);
+				closeDialog(REVIEW_DIALOG);
+			},
+		},
 		{ title: "tut.review.s7.title", body: "tut.review.s7.body", target: reviewButton },
 	],
 };
 
-export const TUTORIALS: readonly TutorialDefinition[] = [basics, notes, shapes, edges, drawing, layers, present, presentLayers, mindmap, navigate, organize, markdown, select, blocks, vault, style, big, direction, pdf, pages, arrows, bars, images, file, columns, columnsDown, toc, autoHeaders, handwriting, paper, smartGroups, indent, fontSize, shortcuts, flowShapes, review];
+// ---------- New since 0.24: card tools, comments, filter, looks, boards from notes ----------
+
+/** Presses a button of the toolbar over the selection. */
+const pressMenu = (rt: TutorialRuntime, id: string) => rt.canvas.menu.menuEl.querySelector<HTMLElement>(`.opc-menu-${id}`)?.click();
+const inPopover = (selector: string) => activeDocument.querySelector<HTMLElement>(`.opc-popover ${selector}`);
+/** Picks from a searchable list of choices. */
+const pickChoice = (index = 0) => activeDocument.querySelectorAll<HTMLElement>(".prompt .suggestion-item")[index]?.click();
+const controlButton = (rt: TutorialRuntime, cls: string) => rt.canvas.canvasControlsEl.querySelector<HTMLElement>(`.${cls} .canvas-control-item`) ?? rt.canvas.canvasControlsEl.querySelector<HTMLElement>(`.${cls}`);
+const pressKey = (el: HTMLElement | null | undefined, key: string) => el?.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+/** The selection toolbar is placed a moment after the selection. */
+const selectSlowly = async (rt: TutorialRuntime, ids: string[]) => {
+	rt.select(ids);
+	await rt.wait(500);
+};
+
+const lookOf = (n: CanvasNodeData | undefined) => JSON.stringify([n?.color ?? null, extraOf(n).shape ?? null]);
+
+const cardTools: TutorialDefinition = {
+	id: "cardtools",
+	icon: "scissors",
+	title: "tut.cardtools.title",
+	summary: "tut.cardtools.summary",
+	modules: ["card-tools", "node-shapes"],
+	board: (t) => ({
+		nodes: [
+			title("ct-title", t("tut.cardtools.board.title"), 0, -150, 700, 80),
+			card("ct-long", t("tut.cardtools.board.long"), 0, 0, 300, 420),
+			card("ct-m1", t("tut.cardtools.board.m1"), 860, 0, 240, 80, { color: "4" }),
+			card("ct-m2", t("tut.cardtools.board.m2"), 860, 110, 240, 80, { color: "4" }),
+			card("ct-nice", t("tut.cardtools.board.nice"), 860, 290, 240, 110, { color: "6", [SCHEMA_KEY]: { shape: "hexagon" } }),
+			card("ct-p1", t("tut.cardtools.board.plain"), 1160, 220, 240, 110),
+			card("ct-p2", t("tut.cardtools.board.plain"), 1160, 360, 240, 110),
+		],
+		edges: [],
+	}),
+	steps: [
+		{
+			title: "tut.cardtools.s1.title",
+			body: "tut.cardtools.s1.body",
+			task: "tut.cardtools.s1.task",
+			touch: "tut.cardtools.s1.touch",
+			focus: ["ct-long"],
+			target: ".opc-menu-split-card",
+			enter: (rt) => rt.select(["ct-long"]),
+			check: (rt) => rt.seen("card-split"),
+			demo: async (rt) => {
+				await selectSlowly(rt, ["ct-long"]);
+				pressMenu(rt, "split-card");
+				await rt.wait(1200);
+				pickChoice();
+			},
+		},
+		{
+			title: "tut.cardtools.s2.title",
+			body: "tut.cardtools.s2.body",
+			task: "tut.cardtools.s2.task",
+			touch: "tut.cardtools.s2.touch",
+			focus: ["ct-m1", "ct-m2"],
+			target: ".opc-menu-merge-cards",
+			check: (rt) => rt.seen("cards-merged"),
+			demo: async (rt) => {
+				await selectSlowly(rt, ["ct-m1", "ct-m2"]);
+				pressMenu(rt, "merge-cards");
+			},
+		},
+		{
+			title: "tut.cardtools.s3.title",
+			body: "tut.cardtools.s3.body",
+			task: "tut.cardtools.s3.task",
+			touch: "tut.cardtools.s3.touch",
+			focus: ["ct-nice", "ct-p1", "ct-p2"],
+			target: ".opc-menu-format-brush",
+			check: (rt) => {
+				const look = lookOf(findNode(rt.now(), "ct-nice"));
+				return ["ct-p1", "ct-p2"].every((id) => lookOf(findNode(rt.now(), id)) === look);
+			},
+			demo: async (rt) => {
+				rt.select(["ct-nice"]);
+				rt.command("card-tools:copy-look");
+				await rt.wait(900);
+				await selectSlowly(rt, ["ct-p1", "ct-p2"]);
+				rt.command("card-tools:apply-look");
+			},
+		},
+		{ title: "tut.cardtools.s4.title", body: "tut.cardtools.s4.body" },
+	],
+};
+
+const comments: TutorialDefinition = {
+	id: "comments",
+	icon: "message-circle",
+	title: "tut.comments.title",
+	summary: "tut.comments.summary",
+	modules: ["comments"],
+	board: (t) => ({
+		nodes: [
+			title("tk-title", t("tut.comments.board.title"), 0, -160, 700, 80),
+			card("tk-cake", t("tut.comments.board.cake"), 0, 0, 260, 110, { color: "1" }),
+			card("tk-guests", t("tut.comments.board.guests"), 330, 0, 260, 110, { color: "5" }),
+			card("tk-music", t("tut.comments.board.music"), 660, 0, 260, 110, { color: "6" }),
+		],
+		edges: [],
+	}),
+	steps: [
+		{
+			title: "tut.comments.s1.title",
+			body: "tut.comments.s1.body",
+			task: "tut.comments.s1.task",
+			touch: "tut.comments.s1.touch",
+			focus: ["tk-cake"],
+			target: ".opc-menu-comments",
+			enter: (rt) => rt.select(["tk-cake"]),
+			check: (rt) => (rt.extra("tk-cake").comments?.length ?? 0) > 0,
+			demo: async (rt) => {
+				await selectSlowly(rt, ["tk-cake"]);
+				pressMenu(rt, "comments");
+				await rt.wait(600);
+				const input = inPopover(".opc-comment-field textarea.mod-new") as HTMLTextAreaElement | null;
+				typeInto(input, rt.t("tut.comments.comment"));
+				await rt.wait(900);
+				pressKey(input, "Enter");
+				await rt.wait(1200);
+				pressKey(activeDocument.body, "Escape");
+			},
+		},
+		{
+			title: "tut.comments.s2.title",
+			body: "tut.comments.s2.body",
+			task: "tut.comments.s2.task",
+			touch: "tut.comments.s2.touch",
+			focus: ["tk-cake"],
+			target: (rt) => rt.node("tk-cake")?.nodeEl.querySelector<HTMLElement>(".opc-comment-badge"),
+			enter: (rt) => {
+				// "Skip" may have left the card without a comment.
+				if (!rt.extra("tk-cake").comments?.length) setExtra(rt, "tk-cake", { comments: [{ id: "c1", text: rt.t("tut.comments.comment"), created: Date.now() }] });
+			},
+			check: (rt) => !!rt.extra("tk-cake").comments?.some((c) => c.done),
+			demo: async (rt) => {
+				rt.node("tk-cake")?.nodeEl.querySelector<HTMLElement>(".opc-comment-badge")?.click();
+				await rt.wait(1000);
+				inPopover(".opc-comment:not(.is-done) .opc-comment-head button")?.click();
+				await rt.wait(1200);
+				pressKey(activeDocument.body, "Escape");
+			},
+		},
+	],
+};
+
+const filterViews: TutorialDefinition = {
+	id: "filter",
+	icon: "filter",
+	title: "tut.filter.title",
+	summary: "tut.filter.summary",
+	modules: ["board-filter", "saved-views", "pinned-cards"],
+	board: (t) => ({
+		nodes: [
+			title("fl-title", t("tut.filter.board.title"), 0, -160, 700, 80),
+			card("fl-a", t("tut.filter.board.a"), 0, 0, 260, 110, { color: "5" }),
+			card("fl-b", t("tut.filter.board.b"), 330, 0, 260, 110, { color: "5" }),
+			card("fl-c", t("tut.filter.board.c"), 0, 180, 260, 110, { color: "4" }),
+			card("fl-d", t("tut.filter.board.d"), 330, 180, 260, 110, { color: "4" }),
+			card("fl-e", t("tut.filter.board.e"), 660, 0, 260, 110),
+		],
+		edges: [edge("fl-e1", "fl-e", "left", "fl-a", "right")],
+	}),
+	steps: [
+		{
+			title: "tut.filter.s1.title",
+			body: "tut.filter.s1.body",
+			task: "tut.filter.s1.task",
+			touch: "tut.filter.s1.touch",
+			target: (rt) => controlButton(rt, "opc-board-filter-control"),
+			check: (rt) => !!rt.canvas.wrapperEl.querySelector('.opc-filter-chip[aria-pressed="true"]'),
+			demo: async (rt) => {
+				if (!rt.canvas.wrapperEl.querySelector(".opc-filter-bar")) controlButton(rt, "opc-board-filter-control")?.click();
+				await rt.wait(1000);
+				rt.canvas.wrapperEl.querySelector<HTMLElement>(".opc-filter-chip.mod-tag")?.click();
+			},
+		},
+		{
+			title: "tut.filter.s2.title",
+			body: "tut.filter.s2.body",
+			task: "tut.filter.s2.task",
+			touch: "tut.filter.s2.touch",
+			focus: ["fl-a"],
+			check: (rt) => rt.seen("board-filtered", (_canvas, f) => !!(f as { around?: unknown[] } | null)?.around?.length),
+			demo: async (rt) => {
+				await selectSlowly(rt, ["fl-a"]);
+				rt.command("board-filter:linked");
+			},
+		},
+		{
+			title: "tut.filter.s3.title",
+			body: "tut.filter.s3.body",
+			task: "tut.filter.s3.task",
+			touch: "tut.filter.s3.touch",
+			target: (rt) => controlButton(rt, "opc-saved-views-control"),
+			enter: (rt) => rt.canvas.wrapperEl.querySelector<HTMLElement>(".opc-filter-bar .opc-filter-close")?.click(),
+			check: (rt) => rt.seen("view-saved"),
+			demo: async (rt) => {
+				rt.look(["fl-a", "fl-b"], 60);
+				await rt.wait(900);
+				controlButton(rt, "opc-saved-views-control")?.click();
+				await rt.wait(900);
+				inPopover(".opc-views-add")?.click();
+				await rt.wait(500);
+				const input = activeDocument.querySelector<HTMLInputElement>(".opc-text-prompt-input");
+				typeInto(input, rt.t("tut.filter.viewName"));
+				await rt.wait(700);
+				pressKey(input, "Enter");
+			},
+		},
+		{
+			title: "tut.filter.s4.title",
+			body: "tut.filter.s4.body",
+			task: "tut.filter.s4.task",
+			touch: "tut.filter.s4.touch",
+			target: (rt) => controlButton(rt, "opc-saved-views-control"),
+			check: (rt) => rt.seen("view-opened"),
+			demo: async (rt) => {
+				rt.look(["fl-d"], 20);
+				await rt.wait(1200);
+				controlButton(rt, "opc-saved-views-control")?.click();
+				await rt.wait(900);
+				inPopover(".opc-views-name")?.click();
+			},
+		},
+		{
+			title: "tut.filter.s5.title",
+			body: "tut.filter.s5.body",
+			task: "tut.filter.s5.task",
+			touch: "tut.filter.s5.touch",
+			focus: ["fl-a"],
+			target: ".opc-menu-pin-card",
+			enter: (rt) => {
+				rt.select(["fl-a"]);
+				rt.onEnd(() => rt.command("pinned-cards:close-all"));
+			},
+			check: (rt) => rt.seen("card-pinned"),
+			demo: async (rt) => {
+				await selectSlowly(rt, ["fl-a"]);
+				pressMenu(rt, "pin-card");
+			},
+		},
+	],
+};
+
+const PRACTICE_STAR = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 24 24"><path d="M12 1.8l3.1 6.5 7.1.9-5.2 4.9 1.3 7.1L12 17.7l-6.3 3.5L7 14.1 1.8 9.2l7.1-.9z" fill="#ffd166" stroke="#e0a100" stroke-width="1"/></svg>`;
+const starName = (t: TutorialRuntime["t"]) => `${fileSafe(t("tut.looks.file"))}.svg`;
+const BACKGROUND_DIALOG = ".opc-background-modal";
+
+const looks: TutorialDefinition = {
+	id: "looks",
+	icon: "sparkles",
+	title: "tut.looks.title",
+	summary: "tut.looks.summary",
+	modules: ["effects", "board-background", "stickers"],
+	files: (t) => [{ path: starName(t), content: PRACTICE_STAR }],
+	board: (t, folder) => ({
+		nodes: [
+			title("lk-title", t("tut.looks.board.title"), 0, -160, 700, 80),
+			card("lk-a", t("tut.looks.board.a"), 0, 0, 240, 110, { color: "5" }),
+			card("lk-b", t("tut.looks.board.b"), 460, 0, 240, 110, { color: "4" }),
+			fileCard("lk-star", `${folder}/${starName(t)}`, 800, -30, 170, 170),
+		],
+		edges: [edge("lk-e", "lk-a", "right", "lk-b", "left", { color: "6" })],
+	}),
+	steps: [
+		{
+			title: "tut.looks.s1.title",
+			body: "tut.looks.s1.body",
+			task: "tut.looks.s1.task",
+			touch: "tut.looks.s1.touch",
+			focus: ["lk-a"],
+			target: ".opc-menu-effects",
+			enter: (rt) => rt.select(["lk-a"]),
+			check: (rt) => !!rt.extra("lk-a").effect,
+			demo: async (rt) => {
+				await selectSlowly(rt, ["lk-a"]);
+				pressMenu(rt, "effects");
+				await rt.wait(900);
+				activeDocument.querySelector<HTMLElement>('.opc-picker [data-id="card:glow"]')?.click();
+			},
+		},
+		{
+			title: "tut.looks.s2.title",
+			body: "tut.looks.s2.body",
+			task: "tut.looks.s2.task",
+			touch: "tut.looks.s2.touch",
+			target: ".opc-menu-effects",
+			enter: (rt) => rt.select(["lk-e"]),
+			check: (rt) => !!rt.edgeExtra("lk-e").flow,
+			demo: async (rt) => {
+				await selectSlowly(rt, ["lk-e"]);
+				pressMenu(rt, "effects");
+				await rt.wait(900);
+				activeDocument.querySelector<HTMLElement>('.opc-picker [data-id="edge:dots"]')?.click();
+			},
+		},
+		{
+			title: "tut.looks.s3.title",
+			body: "tut.looks.s3.body",
+			task: "tut.looks.s3.task",
+			touch: "tut.looks.s3.touch",
+			check: (rt) => !!rt.root().background && !dialogOpen(BACKGROUND_DIALOG),
+			demo: async (rt) => {
+				rt.command("board-background:set");
+				await rt.wait(700);
+				const input = activeDocument.querySelector<HTMLInputElement>(`${BACKGROUND_DIALOG} input[type=color]`);
+				if (input) {
+					input.value = "#22324a";
+					input.dispatchEvent(new Event("input", { bubbles: true }));
+					input.dispatchEvent(new Event("change", { bubbles: true }));
+				}
+				await rt.wait(1000);
+				activeDocument.querySelector<HTMLElement>(`${BACKGROUND_DIALOG} .mod-cta`)?.click();
+			},
+		},
+		{
+			title: "tut.looks.s4.title",
+			body: "tut.looks.s4.body",
+			task: "tut.looks.s4.task",
+			touch: "tut.looks.s4.touch",
+			focus: ["lk-star"],
+			target: ".opc-menu-sticker",
+			enter: (rt) => rt.select(["lk-star"]),
+			check: (rt) => rt.extra("lk-star").sticker === true,
+			demo: async (rt) => {
+				await selectSlowly(rt, ["lk-star"]);
+				pressMenu(rt, "sticker");
+			},
+		},
+		{ title: "tut.looks.s5.title", body: "tut.looks.s5.body" },
+	],
+};
+
+const BUILD_NOTES = { trip: "tut.build.note.trip", hotel: "tut.build.note.hotel", train: "tut.build.note.train", budget: "tut.build.note.budget" } as const;
+const buildName = (t: TutorialRuntime["t"], which: keyof typeof BUILD_NOTES) => fileSafe(t(BUILD_NOTES[which]));
+const MERMAID_DIALOG = ".opc-mermaid-modal";
+
+const build: TutorialDefinition = {
+	id: "build",
+	icon: "waypoints",
+	title: "tut.build.title",
+	summary: "tut.build.summary",
+	modules: ["link-board", "mermaid", "note-picks"],
+	files: (t) => {
+		const note = (which: keyof typeof BUILD_NOTES, links: (keyof typeof BUILD_NOTES)[]) => ({ path: `${buildName(t, which)}.md`, content: `${t("tut.vault.note.body")}\n\n${links.map((l) => `- [[${buildName(t, l)}]]\n`).join("")}` });
+		return [note("trip", ["hotel", "train"]), note("hotel", []), note("train", []), note("budget", ["trip"])];
+	},
+	board: (t, folder) => {
+		const label = (which: "a" | "b" | "c" | "d") => `"${t(`tut.build.chart.${which}`)}"`;
+		const chart = ["```mermaid", "flowchart TD", `    A(${label("a")}) --> B{${label("b")}}`, `    B -->|✓| C[${label("c")}]`, `    B -->|✗| D[${label("d")}]`, "```"].join("\n");
+		return {
+			nodes: [title("bd-title", t("tut.build.board.title"), 0, -330, 700, 80), fileCard("bd-trip", `${folder}/${buildName(t, "trip")}.md`, 0, 0, 280, 130), card("bd-chart", chart, 1250, -150, 360, 420)],
+			edges: [],
+		};
+	},
+	steps: [
+		{
+			title: "tut.build.s1.title",
+			body: "tut.build.s1.body",
+			task: "tut.build.s1.task",
+			touch: "tut.build.s1.touch",
+			focus: ["bd-trip"],
+			check: (rt) => rt.seen("linked-notes-added"),
+			demo: async (rt) => {
+				await selectSlowly(rt, ["bd-trip"]);
+				rt.command("link-board:expand");
+				await rt.wait(300);
+				rt.look(nodesOf(rt.now()).filter((n) => n.type === "file").map((n) => n.id), 60);
+			},
+		},
+		{
+			title: "tut.build.s2.title",
+			body: "tut.build.s2.body",
+			task: "tut.build.s2.task",
+			touch: "tut.build.s2.touch",
+			focus: ["bd-chart"],
+			enter: (rt) => rt.select(["bd-chart"]),
+			check: (rt) => rt.seen("mermaid-inserted"),
+			demo: async (rt) => {
+				await selectSlowly(rt, ["bd-chart"]);
+				rt.command("mermaid:import");
+				for (let i = 0; i < 20 && !dialogOpen(MERMAID_DIALOG); i++) await rt.wait(100);
+				await rt.wait(1500);
+				activeDocument.querySelector<HTMLElement>(`${MERMAID_DIALOG} .mod-cta`)?.click();
+			},
+		},
+		{
+			title: "tut.build.s3.title",
+			body: "tut.build.s3.body",
+			task: "tut.build.s3.task",
+			touch: "tut.build.s3.touch",
+			check: (rt) => rt.seen("mermaid-copied"),
+			demo: (rt) => void rt.command("mermaid:copy"),
+		},
+		{ title: "tut.build.s4.title", body: "tut.build.s4.body" },
+	],
+};
+
+export const TUTORIALS: readonly TutorialDefinition[] = [basics, notes, shapes, edges, drawing, layers, present, presentLayers, mindmap, navigate, organize, markdown, select, blocks, vault, style, big, direction, pdf, pages, arrows, bars, images, file, columns, columnsDown, toc, autoHeaders, handwriting, paper, smartGroups, indent, fontSize, shortcuts, flowShapes, review, cardTools, comments, filterViews, looks, build];

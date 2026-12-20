@@ -481,3 +481,20 @@ body.opc-mod-flowchart-review .opc-review-card.is-drop {
 body.opc-mod-flowchart-review .opc-review-card.is-filled .opc-review-slot {
 	outline-color: transparent;
 }
+
+body.opc-mod-flowchart-review .opc-flashcard {
+	max-height: 34vh;
+	overflow-y: auto;
+	padding: var(--size-4-2) var(--size-4-6);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-m);
+	font-size: var(--font-ui-large);
+	user-select: text;
+}
+body.opc-mod-flowchart-review .opc-flashcard.mod-back {
+	background-color: var(--background-secondary);
+}
+body.opc-mod-flowchart-review .opc-flashcard-foot {
+	display: flex;
+	justify-content: center;
+}

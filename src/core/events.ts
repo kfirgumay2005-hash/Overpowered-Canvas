@@ -95,6 +95,28 @@ export interface PublicEventMap {
 	"lasso-selected": [canvas: CanvasLike, items: CanvasItemLike[]];
 	"selection-cut": [canvas: CanvasLike, count: number];
 	"smart-group-changed": [canvas: CanvasLike, change: "group" | "ungroup", cards: number];
+	"card-split": [canvas: CanvasLike, cards: number];
+	"cards-merged": [canvas: CanvasLike, node: CanvasNodeLike, cards: number];
+	"cards-to-notes": [canvas: CanvasLike, files: TFile[]];
+	"look-applied": [canvas: CanvasLike, items: number];
+	"board-filtered": [canvas: CanvasLike, filter: { colors: readonly string[]; tags: readonly string[]; around?: readonly string[] }];
+	"board-from-links": [file: TFile, cards: number];
+	"linked-notes-added": [canvas: CanvasLike, card: CanvasNodeLike, added: number];
+	"mermaid-copied": [canvas: CanvasLike, cards: number];
+	"mermaid-inserted": [canvas: CanvasLike, nodes: CanvasNodeLike[]];
+	"comments-changed": [canvas: CanvasLike, node: CanvasNodeLike, open: number];
+	"link-preview-changed": [canvas: CanvasLike, node: CanvasNodeLike, preview: boolean];
+	"view-saved": [canvas: CanvasLike, name: string];
+	"view-opened": [canvas: CanvasLike, name: string];
+	"note-picked": [canvas: CanvasLike, node: CanvasNodeLike, kind: "daily" | "random"];
+	"card-pinned": [canvas: CanvasLike, node: CanvasNodeLike];
+	"card-unpinned": [nodeId: string];
+	"background-changed": [canvas: CanvasLike];
+	"effect-changed": [canvas: CanvasLike, items: number];
+	"sticker-added": [canvas: CanvasLike, node: CanvasNodeLike];
+	"board-exported": [canvas: CanvasLike, format: string, path: string];
+	"image-copied": [canvas: CanvasLike, node: CanvasNodeLike];
+	"flashcard-reviewed": [path: string, nodeId: string, rating: number];
 }
 
 export type PublicEventName = keyof PublicEventMap;

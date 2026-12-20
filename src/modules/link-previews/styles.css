@@ -1,0 +1,50 @@
+/* The preview stands in for the live page, which is not painted behind it. */
+body.opc-mod-link-previews .canvas-node.opc-has-preview .canvas-node-content {
+	display: none;
+}
+body.opc-mod-link-previews .opc-link-preview {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+	background-color: var(--background-primary);
+	border-radius: inherit;
+}
+body.opc-mod-link-previews .opc-link-preview > img {
+	flex: 1 1 50%;
+	width: 100%;
+	min-height: 0;
+	object-fit: cover;
+	pointer-events: none;
+}
+body.opc-mod-link-previews .opc-link-preview-body {
+	flex: 0 1 auto;
+	overflow: hidden;
+	padding: var(--size-4-3);
+}
+body.opc-mod-link-previews .opc-link-preview-title {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	overflow: hidden;
+	font-weight: var(--font-semibold);
+	font-size: var(--font-ui-medium);
+	text-decoration: none;
+	background-image: none;
+	padding: 0;
+}
+body.opc-mod-link-previews .opc-link-preview-text {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 3;
+	overflow: hidden;
+	margin-top: var(--size-4-1);
+	font-size: var(--font-ui-small);
+	color: var(--text-muted);
+}
+body.opc-mod-link-previews .opc-link-preview-site {
+	margin-top: var(--size-4-2);
+	font-size: var(--font-ui-smaller);
+	color: var(--text-faint);
+}

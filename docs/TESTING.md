@@ -734,3 +734,22 @@ Automated runtime checks of every item below were run in an isolated Obsidian 1.
    A canvas without such slides presents exactly as before (no layer changes).
 5. Touch: ‹ › ✕ in the corner; a tap on the counter folds the bar to the counter, another unfolds it.
 6. Only one presentation at a time: starting frames while presenting by layers does nothing.
+
+## Features of other canvas plugins (tutorials 37-41)
+
+1. **Card tools:** split a card by headings / list / paragraphs (first part keeps the arrows; one undo);
+   merge two linked cards (arrows follow); brush: copy a look, apply to cards and to arrows, with size
+   from the menu; *Turn cards into notes* keeps color and arrows.
+2. **Comments:** press the badge **with a real mouse and a finger** (it lies under the
+   core's resize strips); resolve, reopen, answer; *All comments on this board*.
+3. **Filter:** by color, by tag, linked to a card; dim and hide (setting); × restores everything, the
+   file is unchanged. Saved views across pages. A pinned card stays over other tabs, drags and resizes.
+4. **Looks:** every effect on a plain, colored, dashed and shaped card; dots follow a moved arrow;
+   reduced motion stops them. Background color and picture. Sticker from the folder and from a card.
+5. **Boards from notes:** from a note, from a folder, *Add linked notes* on a board with cards around
+   (nothing overlaps). Today's note card after midnight. Mermaid out, back in: same boxes and labels.
+6. **Export:** all six formats of a right-to-left map; open the results in a browser, PowerPoint and Word.
+7. **Arrows into properties** (setting on): draw, label, relabel, delete. **Removed cards** (module on).
+8. **Flashcards:** `---`, `?` and question → answer arrows; *Again* returns in the same round; the open
+   board's cards come first. **Photos:** a board with many photos at far and near zoom.
+9. **Search:** a word typed almost right finds the card only when nothing matches exactly.

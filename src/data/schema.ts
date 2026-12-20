@@ -170,6 +170,63 @@ export interface Stroke {
 	tilt?: number[];
 }
 
+/** One comment on a card, with its answers. */
+export interface CardComment {
+	id: string;
+	text: string;
+	/** Unix ms. */
+	created: number;
+	author?: string;
+	/** Resolved: kept, but out of the count. */
+	done?: boolean;
+	replies?: CommentReply[];
+}
+
+export interface CommentReply {
+	id: string;
+	text: string;
+	created: number;
+	author?: string;
+}
+
+export const CARD_EFFECTS = ["glow", "neon", "shadow", "glass", "aurora", "pulse"] as const;
+export type CardEffect = (typeof CARD_EFFECTS)[number];
+export const EDGE_FLOWS = ["dots", "dashes"] as const;
+export type EdgeFlow = (typeof EDGE_FLOWS)[number];
+
+/** What a web page card shows instead of the live page. */
+export interface LinkPreview {
+	title: string;
+	description?: string;
+	site?: string;
+	/** Picture address (https). */
+	image?: string;
+}
+
+/** A named place of the board to come back to. */
+export interface SavedView {
+	id: string;
+	name: string;
+	x: number;
+	y: number;
+	zoom: number;
+	/** The page shown (absent: the main page). */
+	page?: string;
+}
+
+export const BACKGROUND_FITS = ["cover", "contain", "tile"] as const;
+export type BackgroundFit = (typeof BACKGROUND_FITS)[number];
+
+/** The board's own background: a color, a picture of the vault, or both. */
+export interface BoardBackground {
+	color?: string;
+	/** Vault path of the picture. */
+	image?: string;
+	fit?: BackgroundFit;
+	/** Of the picture, 0–1. */
+	opacity?: number;
+}
+
 export interface OpcRoot {
 	v: number;
 	frontmatter?: Record<string, unknown>;
@@ -197,6 +254,10 @@ export interface OpcRoot {
 	inkEmbeds?: Record<string, string[]>;
 	/** Page format: the board shows sheets of this paper size (absent: the infinite canvas). */
 	paper?: PaperSpec;
+	/** Saved views, in the order they are listed. */
+	views?: SavedView[];
+	/** The board's own background (absent: the theme's). */
+	background?: BoardBackground;
 }
 
 export const PAPER_FORMAT_IDS = ["A3", "A4", "A5", "Letter", "Legal", "custom"] as const;
@@ -363,6 +424,14 @@ export interface OpcNode {
 	revealLayers?: string[];
 	/** Smart group id: cards with the same id are selected and moved as one (no frame). */
 	smartGroup?: string;
+	comments?: CardComment[];
+	effect?: CardEffect;
+	/** A note card that follows the calendar: it always shows today's daily note. */
+	live?: "daily";
+	/** A web page card shown as a title, text and picture (absent: the live page). */
+	preview?: LinkPreview;
+	/** A picture without a card around it. */
+	sticker?: boolean;
 }
 
 export interface OpcEdge {
@@ -382,6 +451,8 @@ export interface OpcEdge {
 	auto?: boolean;
 	/** `route` was set by auto layout because no side gave a clear path; a later layout may undo it. */
 	bent?: boolean;
+	/** Dots or dashes running along the edge in its direction. */
+	flow?: EdgeFlow;
 }
 
 /** Values equal to these are not stored, which keeps files small. */
