@@ -24,6 +24,16 @@ describe("search", () => {
 		expect(search(items, "plan", true).map((i) => i.id)).toEqual(["a", "b"]);
 	});
 
+	it("forgives small typos only when nothing matches exactly", () => {
+		expect(search(items, "porject").map((i) => i.id)).toEqual(["a"]);
+		expect(search(items, "wekly plan").map((i) => i.id)).toEqual(["b"]);
+		expect(search(items, "nothimg").map((i) => i.id)).toEqual(["d"]);
+		// Short words must be right, and exact matches win.
+		expect(search(items, "pln")).toEqual([]);
+		expect(search([item("x", "form"), item("y", "from")], "from").map((i) => i.id)).toEqual(["y"]);
+		expect(search([item("long", `project ${"word ".repeat(5000)}`)], "porject")).toEqual([]);
+	});
+
 	it("returns nothing for an empty query", () => {
 		expect(search(items, "   ")).toEqual([]);
 	});

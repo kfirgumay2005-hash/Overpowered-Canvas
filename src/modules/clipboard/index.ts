@@ -1,8 +1,9 @@
-import { Notice, Platform } from "obsidian";
+import { Notice, Platform, TFile } from "obsidian";
+import { logError } from "../../core/log";
 import { defineModule, type ModuleContext } from "../../core/module";
 import type { CanvasEdgeData, CanvasNodeData } from "../../data/json-canvas";
-import type { CanvasItemLike, CanvasLike, Point } from "../../internals/types";
-import { mutate } from "../shared";
+import type { CanvasItemLike, CanvasLike, CanvasNodeLike, Point } from "../../internals/types";
+import { canvasCommand, isImageCard, mutate, selectedNodes } from "../shared";
 
 type Ctx = ModuleContext<Record<string, never>>;
 type Clip = { nodes: CanvasNodeData[]; edges: CanvasEdgeData[]; center: Point };
@@ -166,6 +167,44 @@ export const clipboardModule = defineModule({
 				},
 			});
 		}
+
+		// ---- The picture itself, for other programs -------------------------------------------
+		const picture = (nodes: CanvasNodeLike[]) => (nodes.length === 1 && isImageCard(nodes[0]!) && nodes[0]!.file instanceof TFile ? { node: nodes[0]!, file: nodes[0]!.file } : null);
+		const copyPicture = async (canvas: CanvasLike, node: CanvasNodeLike, file: TFile) => {
+			try {
+				// The clipboard takes PNG only.
+				const png = (async () => {
+					const url = URL.createObjectURL(new Blob([await ctx.app.vault.readBinary(file)], { type: file.extension.toLowerCase() === "svg" ? "image/svg+xml" : "" }));
+					try {
+						const img = new Image();
+						img.src = url;
+						await img.decode();
+						const cv = createEl("canvas");
+						cv.width = img.naturalWidth || Math.round(node.width);
+						cv.height = img.naturalHeight || Math.round(node.height);
+						cv.getContext("2d")!.drawImage(img, 0, 0, cv.width, cv.height);
+						return await new Promise<Blob>((ok, no) => cv.toBlob((b) => (b ? ok(b) : no(new Error("PNG encoding failed"))), "image/png"));
+					} finally {
+						URL.revokeObjectURL(url);
+					}
+				})();
+				// A promise, not the finished picture: some browsers only allow this during the press itself.
+				await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
+				new Notice(ctx.t("clipboard.imageCopied"));
+				ctx.events.emit("image-copied", canvas, node);
+			} catch (error) {
+				logError("[overpowered-canvas] clipboard: image", error);
+				new Notice(ctx.t("clipboard.imageFailed"));
+			}
+		};
+		canvasCommand(ctx, { id: "copy-image", name: ctx.t("clipboard.copyImage"), icon: "image", can: (c) => !!picture(selectedNodes(c)) }, (c) => {
+			const p = picture(selectedNodes(c));
+			if (p) void copyPicture(c, p.node, p.file);
+		});
+		ctx.onNodeMenu((menu, node) => {
+			const p = picture([node]);
+			if (p) menu.addItem((i) => i.setSection("action").setTitle(ctx.t("clipboard.copyImage")).setIcon("image").onClick(() => void copyPicture(node.canvas, node, p.file)));
+		});
 
 		const command = (id: string, name: string, icon: string, fn: (c: CanvasLike) => void) =>
 			ctx.addCommand({

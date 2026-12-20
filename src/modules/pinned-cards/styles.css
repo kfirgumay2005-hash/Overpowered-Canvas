@@ -1,0 +1,60 @@
+body.opc-mod-pinned-cards .opc-pin {
+	position: fixed;
+	z-index: calc(var(--layer-popover) + 1);
+	display: flex;
+	flex-direction: column;
+	background-color: var(--background-primary);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-m);
+	box-shadow: var(--shadow-l);
+	overflow: hidden;
+}
+body.opc-mod-pinned-cards .opc-pin-bar {
+	display: flex;
+	align-items: center;
+	flex-shrink: 0;
+	padding: var(--size-2-1) var(--size-4-1);
+	padding-inline-start: var(--size-4-3);
+	background-color: var(--background-secondary);
+	cursor: grab;
+	touch-action: none;
+}
+body.opc-mod-pinned-cards .opc-pin-title {
+	flex: 1;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	font-size: var(--font-ui-smaller);
+	color: var(--text-muted);
+}
+body.opc-mod-pinned-cards .opc-pin-body {
+	flex: 1;
+	overflow: auto;
+	padding: 0 var(--size-4-3);
+	user-select: text;
+}
+body.opc-mod-pinned-cards .opc-pin-body > img:only-child {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: contain;
+}
+body.opc-mod-pinned-cards .opc-pin-grip {
+	position: absolute;
+	bottom: 0;
+	inset-inline-end: 0;
+	width: 22px;
+	height: 22px;
+	cursor: nwse-resize;
+	touch-action: none;
+}
+body.opc-mod-pinned-cards .opc-pin-grip::after {
+	content: "";
+	position: absolute;
+	bottom: 4px;
+	inset-inline-end: 4px;
+	width: 8px;
+	height: 8px;
+	border-bottom: 2px solid var(--text-faint);
+	border-inline-end: 2px solid var(--text-faint);
+}

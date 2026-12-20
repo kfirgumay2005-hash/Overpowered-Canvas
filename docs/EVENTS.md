@@ -92,3 +92,22 @@ read-only unless you know the internals. Payloads are listed below; types are in
 | `selection-cut` | canvas, count |
 | `smart-group-changed` | canvas, change (`"group"` or `"ungroup"`), cards (how many cards were grouped or ungrouped) |
 | `canvas-updated-from-note` | canvasFile, note, added, removed, updated |
+| `card-split` | canvas, cards (how many the card became) |
+| `cards-merged` | canvas, node (the merged card), cards |
+| `cards-to-notes` | canvas, files |
+| `look-applied` | canvas, items (how many took the copied look) |
+| `board-filtered` | canvas, filter (`colors`, `tags`, `around`: card ids) |
+| `board-from-links` | file (the new canvas), cards |
+| `linked-notes-added` | canvas, card, added |
+| `mermaid-copied` / `mermaid-inserted` | canvas, cards (a count) / nodes |
+| `comments-changed` | canvas, node, open (comments not resolved) |
+| `link-preview-changed` | canvas, node, preview (`false`: back to the live page) |
+| `view-saved` / `view-opened` | canvas, name |
+| `note-picked` | canvas, node, kind (`"daily"` or `"random"`) |
+| `card-pinned` / `card-unpinned` | canvas, node / nodeId (the board may be closed by then) |
+| `background-changed` | canvas |
+| `effect-changed` | canvas, items |
+| `sticker-added` | canvas, node |
+| `board-exported` | canvas, format, path |
+| `image-copied` | canvas, node |
+| `flashcard-reviewed` | path (of the canvas), nodeId, rating (1–4) |

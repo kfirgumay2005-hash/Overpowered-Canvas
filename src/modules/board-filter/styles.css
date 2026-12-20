@@ -1,0 +1,60 @@
+body.opc-mod-board-filter .opc-filter-bar {
+	position: absolute;
+	top: calc(var(--size-4-2) + var(--opc-lane-offset, 0px));
+	left: 50%;
+	transform: translateX(-50%);
+	z-index: var(--layer-popover);
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-1);
+	max-width: min(720px, calc(100% - 2 * var(--opc-lane-side, 60px)));
+	padding: var(--size-2-2) var(--size-4-2);
+	background-color: var(--background-primary);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-m);
+	box-shadow: var(--shadow-s);
+}
+body.opc-mod-board-filter .opc-filter-chips {
+	display: flex;
+	gap: var(--size-4-1);
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+body.opc-mod-board-filter .opc-filter-chip {
+	flex-shrink: 0;
+	height: 26px;
+	padding: 0 var(--size-4-2);
+	border-radius: 13px;
+	font-size: var(--font-ui-smaller);
+	box-shadow: none;
+	border: 1px solid var(--background-modifier-border);
+	background-color: transparent;
+}
+body.opc-mod-board-filter .opc-filter-chip.mod-color {
+	width: 26px;
+	padding: 0;
+	border-radius: 50%;
+	background-color: var(--opc-chip-color);
+}
+body.opc-mod-board-filter .opc-filter-chip.is-active {
+	background-color: var(--interactive-accent);
+	color: var(--text-on-accent);
+}
+body.opc-mod-board-filter .opc-filter-chip.mod-color.is-active {
+	background-color: var(--opc-chip-color);
+	outline: 2px solid var(--interactive-accent);
+	outline-offset: -4px;
+	border-color: var(--interactive-accent);
+}
+body.opc-mod-board-filter .opc-filter-count {
+	flex-shrink: 0;
+	font-size: var(--font-ui-smaller);
+	color: var(--text-muted);
+	font-variant-numeric: tabular-nums;
+}
+body.opc-mod-board-filter .canvas-wrapper .opc-filter-dim {
+	opacity: 0.12;
+}
+body.opc-mod-board-filter .canvas-wrapper .opc-filter-hidden {
+	display: none;
+}

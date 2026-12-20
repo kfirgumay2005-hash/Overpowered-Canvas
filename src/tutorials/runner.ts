@@ -40,6 +40,16 @@ function practiceFolder(root: string, def: TutorialDefinition): string {
 
 /** Public events steps can wait for. */
 const WATCHED_EVENTS = [
+	"card-split",
+	"cards-merged",
+	"board-filtered",
+	"view-saved",
+	"view-opened",
+	"card-pinned",
+	"linked-notes-added",
+	"mermaid-inserted",
+	"mermaid-copied",
+	"flashcard-reviewed",
 	"presentation-started",
 	"presentation-slide-changed",
 	"presentation-ended",

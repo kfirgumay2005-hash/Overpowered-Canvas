@@ -5,6 +5,7 @@
  */
 import { arrayBufferToBase64, requestUrl } from "obsidian";
 import type { CanvasEdgeLike, CanvasLike, CanvasNodeLike } from "../../internals/types";
+import { ORIGINAL } from "../performance/images";
 import { isEdgeOffBoard, isOffBoard, renderedZ } from "../shared";
 
 export interface ExportOptions {
@@ -21,6 +22,9 @@ export interface ExportOptions {
 
 export interface ExportResult {
 	svg: string;
+	/** What the SVG holds: the clone as XHTML and the CSS it uses (the web page export). */
+	xhtml: string;
+	css: string;
 	width: number;
 	height: number;
 }
@@ -92,7 +96,8 @@ async function sanitizeClone(root: HTMLElement, originals: HTMLElement[]): Promi
 		el.replaceWith(img);
 	});
 	for (const img of [...root.querySelectorAll("img")]) {
-		const src = img.getAttribute("src");
+		const src = img.getAttribute(ORIGINAL) ?? img.getAttribute("src");
+		img.removeAttribute(ORIGINAL);
 		if (src && !src.startsWith("data:")) {
 			const data = await toDataUrl(src);
 			if (data) img.setAttribute("src", data);
@@ -102,7 +107,7 @@ async function sanitizeClone(root: HTMLElement, originals: HTMLElement[]): Promi
 		img.removeAttribute("loading");
 	}
 	root.querySelectorAll(".is-selected, .is-focused, .is-opc-highlighted, .opc-search-match, .opc-search-current").forEach((el) => el.removeClasses(["is-selected", "is-focused", "is-opc-highlighted", "opc-search-match", "opc-search-current"]));
-	root.querySelectorAll(".canvas-node-interaction-layer, .canvas-node-resizer, .canvas-node-connection-point, .collapse-indicator, .canvas-node-content-blocker").forEach((el) => el.remove());
+	root.querySelectorAll(".canvas-node-interaction-layer, .canvas-node-resizer, .canvas-node-connection-point, .collapse-indicator, .canvas-node-content-blocker, .opc-comment-badge").forEach((el) => el.remove());
 }
 
 /** `body`, `html` and `:root` in a selector → the export root (the clone has no real body). */
@@ -270,10 +275,10 @@ export async function exportCanvasSvg(canvas: CanvasLike, opts: ExportOptions, w
 
 	const xhtml = new XMLSerializer().serializeToString(body);
 	const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><title>${escapeXml(canvas.view.file?.basename ?? "Canvas")}</title><style>${css.replace(/<\/style/gi, "<\\/style")}</style><foreignObject x="0" y="0" width="${width}" height="${height}">${xhtml}</foreignObject></svg>`;
-	return { svg, width, height };
+	return { svg, xhtml, css, width, height };
 }
 
-export async function svgToPng(result: ExportResult, scale: number): Promise<Blob> {
+export async function svgToPng(result: Pick<ExportResult, "svg" | "width" | "height">, scale: number): Promise<Blob> {
 	const s = Math.max(0.1, Math.min(scale, MAX_SIDE / result.width, MAX_SIDE / result.height));
 	const img = new Image();
 	// A data: URL, not a blob: URL — Chromium taints the canvas for blob-loaded foreignObject SVGs.

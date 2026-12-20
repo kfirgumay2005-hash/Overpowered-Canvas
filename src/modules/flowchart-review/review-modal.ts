@@ -4,13 +4,14 @@
  * plain squares. Quiz screen: the chart with its cards empty; Submit shows the right answers next
  * to the written ones, then Again / Hard / Good / Easy schedules the next review (FSRS).
  */
-import { Modal, Notice, SearchComponent, setIcon, setTooltip, type App } from "obsidian";
+import { Component, MarkdownRenderer, Modal, Notice, SearchComponent, setIcon, setTooltip, type App } from "obsidian";
 import { SHAPES, type ShapeName } from "../../data/schema";
 import type { EdgeSide } from "../../data/json-canvas";
 import { shapeGeometry } from "../../geometry/shapes";
 import type { I18nKey, Translate } from "../../i18n";
 import { matches, normalize, queryWords } from "../../settings/search";
 import { TextPromptModal } from "../../ui/text-prompt";
+import type { Flashcard } from "./cards";
 import { cardLabel, defaultName, type ChartNode, type Flowchart } from "./find";
 import { preview, RATINGS, span, type MemoryState, type Rating } from "./fsrs";
 import { grade, normalizeAnswer, type Grade } from "./grade";
@@ -40,6 +41,10 @@ export interface ReviewHost {
 	rename(chart: Flowchart, name: string | undefined): Promise<void>;
 	rate(chart: Flowchart, state: MemoryState): Promise<void>;
 	reveal(chart: Flowchart): Promise<void>;
+	/** Every flashcard, with its entry. */
+	scanCards(): Promise<{ card: Flashcard; entry: ChartEntry }[]>;
+	rateCard(card: Flashcard, state: MemoryState, rating: Rating): Promise<void>;
+	revealCard(card: Flashcard): Promise<void>;
 	/** Subscribe to data changes (another device synced the note); returns an unsubscribe. */
 	onChange(cb: () => void): () => void;
 }
@@ -62,7 +67,7 @@ export function chartName(chart: Flowchart, entry: ChartEntry, words: number): s
 export class ReviewModal extends Modal {
 	private items: { chart: Flowchart; entry: ChartEntry }[] = [];
 	private query = "";
-	private screen: "list" | "quiz" = "list";
+	private screen: "list" | "quiz" | "cards" = "list";
 	private unsubscribe: (() => void) | null = null;
 	/** Ctrl/Cmd+Enter in the quiz: Submit. */
 	private submitKey: (() => void) | null = null;
@@ -72,6 +77,7 @@ export class ReviewModal extends Modal {
 	}
 
 	override onOpen(): void {
+		this.rendered.load();
 		this.modalEl.addClass("opc-review-modal");
 		this.unsubscribe = this.host.onChange(() => {
 			if (this.screen === "list") void this.showList();
@@ -87,6 +93,7 @@ export class ReviewModal extends Modal {
 
 	override onClose(): void {
 		this.unsubscribe?.();
+		this.rendered.unload();
 		activeDocument.querySelectorAll(".opc-review-ghost").forEach((g) => g.remove());
 		this.contentEl.empty();
 	}
@@ -105,6 +112,7 @@ export class ReviewModal extends Modal {
 			contentEl.createDiv({ cls: "opc-review-loading", text: t("flowchartReview.loading") });
 		}
 		this.items = await this.host.scan();
+		this.cards = await this.host.scanCards();
 		if (this.screen !== "list") return;
 		const scroll = contentEl.querySelector(".opc-review-rows")?.scrollTop ?? 0;
 		contentEl.empty();
@@ -133,6 +141,7 @@ export class ReviewModal extends Modal {
 		choice("flowchartReview.shapes", "opc-review-squares-choice", "data-squares", [[false, "flowchartReview.shapes.original"], [true, "flowchartReview.shapes.squares"]], this.host.settings().squares, (v) => this.host.setSquares(v));
 		choice("flowchartReview.answers", "opc-review-mode-choice", "data-mode", [["type", "flowchartReview.answers.type"], ["drag", "flowchartReview.answers.drag"]] as [AnswerMode, I18nKey][], this.host.settings().answerMode, (v) => this.host.setAnswerMode(v));
 
+		this.flashcardRow(contentEl);
 		const rows = contentEl.createDiv({ cls: "opc-review-rows" });
 		const empty = contentEl.createDiv({ cls: "opc-review-empty" });
 		if (!this.items.length) {
@@ -452,10 +461,17 @@ export class ReviewModal extends Modal {
 		summary.createSpan({ cls: "opc-review-score-main", text: t("flowchartReview.score", { correct: counts.correct, total: fields.length }) });
 		if (counts.close) summary.createSpan({ cls: "opc-review-score-close", text: t("flowchartReview.close", { count: counts.close }) });
 		summary.createSpan({ cls: "opc-review-score-ask", text: t("flowchartReview.ask") });
-		const buttons = foot.createDiv({ cls: "opc-review-rates" });
+		this.rates(foot, item.entry.state, ratio < 0.5 ? 1 : ratio < 0.8 ? 2 : 3, (_r, state) => this.host.rate(item.chart, state).then(() => this.showList()));
+		const again = foot.createEl("button", { cls: "opc-review-retry", text: t("flowchartReview.retry") });
+		again.addEventListener("click", () => this.showQuiz(item));
+	}
+
+	/** Again / Hard / Good / Easy, each with when the review comes back. */
+	private rates(parent: HTMLElement, state: MemoryState | undefined, suggested: Rating | null, done: (rating: Rating, state: MemoryState) => Promise<void>): void {
+		const t = this.host.t();
+		const buttons = parent.createDiv({ cls: "opc-review-rates" });
 		const now = Date.now();
-		const outcomes = preview(item.entry.state ?? null, now);
-		const suggested: Rating = ratio < 0.5 ? 1 : ratio < 0.8 ? 2 : 3;
+		const outcomes = preview(state ?? null, now);
 		for (const r of RATINGS) {
 			const b = buttons.createEl("button", { cls: `opc-review-rate opc-review-rate-${r}`, attr: { "data-rating": String(r) } });
 			b.createSpan({ cls: "opc-review-rate-name", text: t(RATING_KEYS[r]) });
@@ -463,14 +479,81 @@ export class ReviewModal extends Modal {
 			if (r === suggested) b.addClass("is-suggested");
 			b.addEventListener("click", () => {
 				buttons.querySelectorAll("button").forEach((x) => (x.disabled = true));
-				void this.host.rate(item.chart, outcomes[r]).then(() => {
-					new Notice(t("flowchartReview.saved", { span: formatSpan(t, outcomes[r].due - now) }));
-					void this.showList();
-				});
+				void done(r, outcomes[r]).then(() => new Notice(t("flowchartReview.saved", { span: formatSpan(t, outcomes[r].due - now) })));
 			});
 		}
-		const again = foot.createEl("button", { cls: "opc-review-retry", text: t("flowchartReview.retry") });
-		again.addEventListener("click", () => this.showQuiz(item));
+	}
+
+	// ---------- flashcards ----------
+
+	private cards: { card: Flashcard; entry: ChartEntry }[] = [];
+	private readonly rendered = new Component();
+
+	/** Above the list of charts: how many cards there are and how many are due, and the way into them. */
+	private flashcardRow(parent: HTMLElement): void {
+		if (!this.cards.length) return;
+		const t = this.host.t();
+		const now = Date.now();
+		const due = this.cards.filter((c) => dueOf(c.entry, now) <= now);
+		const row = parent.createDiv({ cls: "opc-review-row opc-flashcards-row" });
+		const main = row.createDiv({ cls: "opc-review-row-main" });
+		main.createSpan({ cls: "opc-review-name", text: t("flashcards.title") });
+		main.createDiv({ cls: "opc-review-where", text: t("flashcards.count", { due: due.length, total: this.cards.length }) });
+		const start = row.createDiv({ cls: "opc-review-row-actions" }).createEl("button", { cls: "mod-cta opc-flashcards-start", text: t(due.length ? "flashcards.start" : "flashcards.practice") });
+		start.addEventListener("click", () => {
+			const byDue = [...(due.length ? due : this.cards)].sort((a, b) => dueOf(a.entry, now) - dueOf(b.entry, now));
+			const round = due.length ? byDue : shuffle(byDue);
+			// The cards of the open board come first.
+			const here = this.app.workspace.getActiveFile()?.path;
+			this.showCard([...round.filter((c) => c.card.path === here), ...round.filter((c) => c.card.path !== here)], 0);
+		});
+	}
+
+	/** One card: its question, then its answer and how well it was known. */
+	private showCard(queue: { card: Flashcard; entry: ChartEntry }[], at: number): void {
+		const item = queue[at];
+		if (!item) return void this.showList();
+		const t = this.host.t();
+		const { card, entry } = item;
+		this.screen = "cards";
+		this.submitKey = null;
+		this.setTitle(t("flashcards.title"));
+		const { contentEl } = this;
+		contentEl.empty();
+		const bar = contentEl.createDiv({ cls: "opc-review-quiz-bar" });
+		const back = bar.createEl("button", { cls: "opc-review-back" });
+		setIcon(back.createSpan({ cls: "opc-review-back-icon" }), "arrow-left");
+		back.createSpan({ text: t("flowchartReview.back") });
+		back.addEventListener("click", () => void this.showList());
+		bar.createSpan({ cls: "opc-review-hint", text: t("flashcards.progress", { n: at + 1, total: queue.length }) });
+		const open = bar.createEl("button", { cls: "clickable-icon", attr: { "aria-label": t("flowchartReview.reveal") } });
+		setIcon(open, "locate");
+		open.addEventListener("click", () => {
+			this.close();
+			void this.host.revealCard(card);
+		});
+		const side = (cls: string, text: string) => {
+			const el = contentEl.createDiv({ cls: `opc-flashcard ${cls} markdown-rendered`, attr: { dir: "auto", "data-key": card.key } });
+			void MarkdownRenderer.render(this.app, text, el, card.path, this.rendered);
+		};
+		side("mod-front", card.front);
+		const foot = contentEl.createDiv({ cls: "opc-review-foot opc-flashcard-foot" });
+		const show = foot.createEl("button", { cls: "mod-cta opc-flashcard-show", text: t("flashcards.show") });
+		const turn = () => {
+			this.submitKey = null;
+			foot.remove();
+			side("mod-back", card.back);
+			const rates = contentEl.createDiv({ cls: "opc-review-foot is-done opc-flashcard-foot" });
+			this.rates(rates, entry.state, null, async (rating, state) => {
+				await this.host.rateCard(card, state, rating);
+				// Forgotten: it comes back at the end of this round.
+				if (rating === 1) queue.push({ card, entry: { ...entry, state } });
+				this.showCard(queue, at + 1);
+			});
+		};
+		show.addEventListener("click", turn);
+		this.submitKey = turn;
+		show.focus();
 	}
 }
 

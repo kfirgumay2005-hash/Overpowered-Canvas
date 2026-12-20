@@ -2,16 +2,93 @@
 
 ## Plugins absorbed
 
-## Plugins absorbed
-
-In addition to have many features on it's own , the plugin absorbed various other plugins:
+In addition to having many features of its own, the plugin absorbed 83 other plugins (at least about 90% of the features each one describes in the store, AI features aside):
 
 ![Absorb](https://raw.githubusercontent.com/kfirgumay2005-hash/Overpowered-Canvas/main/docs/media/Absorb.gif)
 
 Advanced Canvas,
 Canvas Mindmap,
+Simple CanvaSearch,
+Link Exploder,
+Enhanced Canvas,
+Canvas CSS class,
+Optimize Canvas Connections,
+Canvas Presentation,
+Draw in Canvas,
+Canvas2Document,
+Collapse Node,
+Canvas Links,
+Canvas Filter,
+Canvas Send to Back,
+Canvas minimap,
 CardNote,
-Arbor, and far more
+Arbor,
+Canvas Mindmap Helper,
+Search In Canvas,
+Semantic Canvas,
+Canvas Enhance,
+Canvas Connect,
+Better Canvas Lock,
+Canvas Link Optimizer,
+Canvas Random Note,
+Canvas Folding,
+Canvas Format Brush,
+Canvas HTML Exporter,
+Canvas Daily Note,
+Cammvas,
+Folder Canvas,
+Canvas Explorer,
+Canvas Link to Group,
+Inkplane,
+Node Screenshot,
+Canvas to PDF,
+Timeline Canvas Creator,
+Canvas Picture in Picture,
+ICOR Canvases,
+Canvas Smart Paste,
+Canvas Current Node Auto Size,
+Freeform Link Cards,
+Canvas Mind Map,
+My Mind,
+Miro Canvas,
+Canvas SVG Export,
+Canvas Node Linker,
+Lock Cards,
+Canvas Layer Order,
+Canvas Bundle,
+Canvas List Splitter,
+Canvas Card Merger,
+Canvas to HTML,
+Canvas Quick Mindmap,
+Canvas Card Shapes,
+Folder Note Map,
+Strategist Toolkit,
+Canvas Image LOD,
+Ink Canvas (S Pen),
+Canvas Finder,
+Canvas Branch Manager,
+The Kempf Simple Mind Map,
+Canvas Template Manager,
+Canvas Card Hook,
+MM Canvas Export,
+Cult Canvas,
+Canvas Pro,
+Canvas Card Linker,
+Canvas Image Clipboard,
+Pano,
+Canvas Extra Colors,
+Mind Map Canvas,
+Canvas Word + PDF Export,
+CanvasFlow,
+Canvas View Memory,
+Othoughts,
+Flashcard Canvas,
+Canvas Flow Dots,
+Canvas Stickers,
+Kanvaso-Desegno,
+Canvas Connected Card Focus,
+Canvas Fold,
+Save Removed Canvas Elements
 
 ![Perfect Cell](https://raw.githubusercontent.com/kfirgumay2005-hash/Overpowered-Canvas/main/docs/media/perfect-cell.gif)
 
@@ -71,7 +148,7 @@ square), drawn above the cards (or under them). Standalone shapes with
 fill, outline, opacity and rotation. Sticky notes in any color (the last 10 custom colors are
 kept) whose text shrinks to fit. Floating text without a card around it. Infinite
 lines at any angle (turn them live with a slider from the selection toolbar) with their own
-color and thickness. Non-destructive image crop.
+color and thickness. Non-destructive image crop; copy a picture straight to the clipboard.
 Lock items in place. Smart groups (Ctrl/Cmd+G, like in other whiteboard apps): cards that
 select and move as one with no frame around them; double-click (or double-tap with a finger or
 pen) a card to work on it alone, copies form their own group.
@@ -134,11 +211,14 @@ show the connection, not just a link drawn on top of the text. The text you read
 undone, and a setting links each card when you finish editing it.
 
 **Vault integration** — canvases get properties, tags, aliases and outgoing links in Obsidian's
-metadata cache; edges from frontmatter links; links and embeds to a single card
-(`[[file.canvas#card-id]]`); search inside a canvas (Ctrl/Cmd+F); read-only options; an info
+metadata cache; edges from frontmatter links, and (a setting) arrows you draw written back into the
+notes, into a property named by the arrow's label if you like; links and embeds to a single card
+(`[[file.canvas#card-id]]`); search inside a canvas (Ctrl/Cmd+F; also the
+text of PDFs, words in pictures with the Text Extractor plugin, and forgiving of small typos); read-only options; an info
 button that edits a canvas' properties (tags, aliases, `cssclasses`, which style the canvas view);
-PNG or SVG export of the whole canvas or the selection, with a transparent background, privacy
-mode or a watermark. Canvases and notes open again where you left them (a canvas on the same page,
+export of the whole canvas or the selection as a picture (PNG or SVG, with a transparent
+background, privacy mode or a watermark), a web page that moves and zooms in any browser, a
+PowerPoint file with a slide per group, a Word document, or a ZIP with every file on the board. Canvases and notes open again where you left them (a canvas on the same page,
 place and zoom, a note at the same place), after following a link and coming back, after closing
 the file and after restarting Obsidian; a link to a card or a heading still goes there.
 
@@ -158,7 +238,7 @@ a frames panel to search, reorder and present the groups of a canvas, a line gri
 content (a line every N dots), an adjustable selection toolbar size (separately for computers
 and phones; on phones the card bar joins the controls bar), every canvas action (create cards,
 select, delete, duplicate, group, nudge, zoom) as a command you can give a hotkey, and
-thirty-six hands-on tutorials (at the top of the settings and in the canvas
+forty-one hands-on tutorials (at the top of the settings and in the canvas
 controls). Each tutorial opens a temporary practice board with a coach panel: small tasks that
 tick themselves off as you do them, a "Show me" button that does each task live on the board, and
 highlights on the controls involved. The board (and any practice notes it uses) is deleted when the tutorial closes. At the top of the settings you choose the vault folder for the plugin's own files (note data and
@@ -173,7 +253,7 @@ settings search. A double-click on the empty canvas creates a card at a speed yo
 (fast, regular, slow or your own); dragging never creates one.
 
 **Data features** — board templates (your own, plus Kanban, SWOT, Retrospective, Weekly plan,
-Mind map and Flowchart), kanban columns bound to a frontmatter property with two-way sync
+Mind map, Flowchart, Timeline, Business Model Canvas and Lean Canvas), kanban columns bound to a frontmatter property with two-way sync
 (rules: [docs/KANBAN.md](docs/KANBAN.md)), and query groups that fill themselves with notes
 matching tags, folders, properties or links. Drag a block from a note onto a canvas (hold a line
 with the mouse or grab its handle; on a touch screen, tap the line and drag its handle): a bullet with its children, a heading with its section or a paragraph
@@ -181,6 +261,29 @@ becomes a card under the pointer, or a linked child or sibling of the card you d
 inbox mode sends clicked blocks into a named group. The handle shows while a canvas is open
 beside the note (a long press keeps selecting text, and notes on phones are left alone unless you
 turn this on), and can be an emoji or an image of your own, cropped to a circle or a square.
+
+**Split, merge and copy the look** — split a card by its headings, list items or paragraphs, merge
+several cards into one (arrows follow), turn many cards into notes at once, and copy a card's or
+an arrow's look (color, shape, border, text settings, optionally the size) onto others. With
+**Removed cards** on, what deleted cards said is kept in a note beside the canvas.
+
+**Comments** — comments on any card, with answers, a badge and a "resolved" mark, all listed per
+board.
+
+**Filter, views and pinned cards** — show only the cards of some colors or tags, or a card with all
+it is linked to; the rest fades or hides and the file doesn't change. Save named views (place, zoom
+and page) and come back to them with one press. Keep a card on top of everything in a small window
+while you work in other notes and boards.
+
+**Boards from notes and folders** — make a board from a note's links (both ways, one to three steps
+deep) or from a folder with its subfolders as groups, or add the notes linked to a card around it.
+A card that always shows today's daily note, and a random note. Flowcharts go out as **Mermaid**
+text and Mermaid text comes in as real cards, shapes and arrows.
+
+**Looks** — glow, neon, deep shadow, glass, moving colors or a pulse for cards, dots or dashes
+running along arrows, a background color or picture per board, your own pictures as stickers, and
+web page cards shown as a title, text and picture instead of the live page. Nothing moves when the
+device asks for reduced motion.
 
 **Canvas ⇄ Markdown** — copy a mind map (or any connected cards) as a Markdown outline; paste an
 outline onto the board, insert a note, or convert a note card to get a laid-out mind map; and
@@ -204,7 +307,7 @@ Reading mode and never becomes a code block; lists, tables and code keep their T
 turn it on). Give one note its own font size with a `font-size` property or the Set / Increase /
 Decrease / Reset commands; the size is identical in editing and reading, on desktop and mobile.
 
-**Review flowchart** — learn flowcharts by heart. Put a chart in a group named `toreview` (or tag a
+**Review flowchart and flashcards** — learn flowcharts by heart. Put a chart in a group named `toreview` (or tag a
 canvas `#toreview`; both names are settings), open the Review flowchart window from the side bar
 and fill the chart in from memory, with its own shapes or as plain squares. Or choose **Answers:
 Drag**: the texts of all the cards are shown mixed up below the chart, and each one is dragged
@@ -213,11 +316,14 @@ shows what was right next to the right answers, then Again / Hard / Good / Easy 
 Every chart shows how many reviews it had, the last one and when the next one is due; it can be
 renamed and searched. A chart that changes starts over. The data is kept in a note in the plugin's
 files folder, so sync plugins carry it between devices. A tutorial also explains what every
-flowchart shape means.
+flowchart shape means. Single cards can be flashcards too: in a group named `flashcards` (or a canvas
+tagged `#flashcards`), a card with a `---` or `?` line between question and answer, or a card with an
+arrow to its answer, is reviewed in the same window on the same schedule.
 
 **Large canvases** — below a zoom threshold, canvases with hundreds of cards switch to a
 level-of-detail renderer: ~90 fps instead of ~9 fps on a 1,000-card stress canvas, with cards
-still clickable ([docs/BENCHMARKS.md](docs/BENCHMARKS.md)).
+still clickable ([docs/BENCHMARKS.md](docs/BENCHMARKS.md)). Large photos shown small are drawn from
+small copies, so boards full of pictures move smoothly; the files are never changed.
 
 ## Keys inside a canvas
 
@@ -227,7 +333,8 @@ still clickable ([docs/BENCHMARKS.md](docs/BENCHMARKS.md)).
 | L                                     | Lasso on/off (Esc leaves it)                              |
 | H                                     | Highlight words in cards on/off (Esc leaves it)           |
 | M                                     | Minimap on/off                                            |
-| Ctrl/Cmd+F                            | Search the canvas                                         |
+| Ctrl/Cmd+F                            | Search the canvas (cards, notes, PDFs)                    |
+| Enter / Shift+Enter in a comment      | Send it / start a new line                                |
 | Ctrl/Cmd+G / Ctrl/Cmd+Shift+G         | Smart group / ungroup (nothing to group: graph view)      |
 | Tab                                   | Mind map: add a child (on a sticky note: the next sticky) |
 | Enter                                 | Mind map: add a sibling                                   |
@@ -258,9 +365,10 @@ own hotkeys to any of them.
 
 ## Install
 
-The plugin is not in the community catalog. Download `main.js`, `manifest.json` and
-`styles.css` from the [latest release](https://github.com/kfirgumay2005-hash/Overpowered-Canvas/releases/latest)
-(or install it with [BRAT](https://github.com/TfTHacker/obsidian42-brat)). To build from source:
+In Obsidian: _Settings → Community plugins → Browse_, search for **Overpowered Canvas**, install and
+enable it. Or download `main.js`, `manifest.json` and `styles.css` from the
+[latest release](https://github.com/kfirgumay2005-hash/Overpowered-Canvas/releases/latest). To build
+from source:
 
 ```sh
 npm install

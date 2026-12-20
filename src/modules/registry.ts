@@ -68,11 +68,25 @@ import { noteFontSizeModule } from "./note-font-size";
 import { emojiPickerModule } from "./emoji-picker";
 import { menuStyleModule } from "./menu-style";
 import { flowchartReviewModule } from "./flowchart-review";
+import { cardToolsModule } from "./card-tools";
+import { commentsModule } from "./comments";
+import { effectsModule } from "./effects";
+import { linkPreviewsModule } from "./link-previews";
+import { boardBackgroundModule } from "./board-background";
+import { linkBoardModule } from "./link-board";
+import { notePicksModule } from "./note-picks";
+import { mermaidModule } from "./mermaid";
+import { boardFilterModule } from "./board-filter";
+import { savedViewsModule } from "./saved-views";
+import { pinnedCardsModule } from "./pinned-cards";
+import { stickersModule } from "./stickers";
+import { removedCardsModule } from "./removed-cards";
 
 /** Every feature module, in display order within its settings group. */
 export const MODULES: readonly AnyModule[] = [
 	betterDefaultsModule,
 	directionModule,
+	boardBackgroundModule,
 	performanceModule,
 	nodeShapesModule,
 	nodeBordersModule,
@@ -82,6 +96,10 @@ export const MODULES: readonly AnyModule[] = [
 	emojiPickerModule,
 	layersModule,
 	nodeTemplatesModule,
+	cardToolsModule,
+	commentsModule,
+	effectsModule,
+	linkPreviewsModule,
 	createGroupModule,
 	variableBreakpointsModule,
 	edgeStylesModule,
@@ -91,11 +109,14 @@ export const MODULES: readonly AnyModule[] = [
 	canvasMetadataModule,
 	canvasPropertiesModule,
 	autoEdgesModule,
+	linkBoardModule,
+	notePicksModule,
 	autoLinkModule,
 	nodeLinksModule,
 	canvasSearchModule,
 	readonlyPlusModule,
 	imageExportModule,
+	mermaidModule,
 	canvasCommandsModule,
 	clipboardModule,
 	toolbarSizeModule,
@@ -116,12 +137,16 @@ export const MODULES: readonly AnyModule[] = [
 	textPagesModule,
 	paperModule,
 	viewMemoryModule,
+	boardFilterModule,
+	savedViewsModule,
+	pinnedCardsModule,
 	drawingModule,
 	lassoModule,
 	textHighlightModule,
 	freeLinesModule,
 	shapesModule,
 	stickyNotesModule,
+	stickersModule,
 	floatingTextModule,
 	infiniteLinesModule,
 	imageCropModule,
@@ -139,5 +164,6 @@ export const MODULES: readonly AnyModule[] = [
 	kanbanModule,
 	queryGroupsModule,
 	flowchartReviewModule,
+	removedCardsModule,
 	diagnosticsModule,
 ];

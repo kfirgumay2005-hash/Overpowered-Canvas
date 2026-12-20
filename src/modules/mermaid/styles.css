@@ -1,0 +1,9 @@
+body.opc-mod-mermaid .opc-mermaid-text {
+	width: 100%;
+	resize: vertical;
+	font-family: var(--font-monospace);
+	font-size: var(--font-ui-small);
+}
+body.opc-mod-mermaid .opc-mermaid-error:empty {
+	display: none;
+}

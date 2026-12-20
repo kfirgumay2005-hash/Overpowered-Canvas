@@ -241,3 +241,16 @@ Verified against: **Obsidian 1.14.4 (desktop, Windows)**.
 - The ⋮ (more options) menu of a file view fires `workspace "file-menu"` with source
   "more-options" and the leaf; the button is a `.view-action` in `.view-header` with a
   `lucide-more-vertical` icon.
+
+## Card tools, badges and boards from notes (verified at runtime in Obsidian 1.15.1)
+
+- **The resize strips are not in the card.** `.canvas-node-interaction-layer` sits above every card
+  and follows the hovered one; its `.canvas-node-resizer` strips are 20 screen px, half outside the
+  edge. A badge on a card's edge can't win with `z-index`: use `pressThrough(canvas, selector)`
+  (`src/modules/shared.ts`). `element.click()` in a test doesn't show the problem, real mouse input does.
+- `--canvas-color` is a full color in 1.15 (it was an `r, g, b` triple before).
+- The callback of `ctx.onCanvas` returns a cleanup function or nothing. An arrow function that
+  returns a number (`() => timer = …`) fails at clean-up time.
+- The settings open in a window of their own: `activeDocument` can be another document than the board's.
+- Image cards: the core sets `src` again when the file changes. `performance/images.ts` keeps the
+  original address in `data-opc-original`; exports read it from there.

@@ -1,11 +1,13 @@
 /** Small helpers shared by feature modules. */
-import { Notice } from "obsidian";
+import { normalizePath, Notice, setIcon, setTooltip, type TFile } from "obsidian";
 import { isEdge, isNode } from "../core/canvas-ui";
 import type { ModuleContext } from "../core/module";
 import { ReadOnlyExtraDataError } from "../data/access";
 import { InvalidExtraDataError } from "../data/validate";
 import type { CanvasEdgeLike, CanvasItemLike, CanvasLike, CanvasNodeLike } from "../internals/types";
+import type { CanvasFileData } from "../data/json-canvas";
 import { logError } from "../core/log";
+import { pagesHost } from "./pages/api";
 
 export type NodeType = "text" | "file" | "link" | "group";
 
@@ -98,6 +100,40 @@ export function mutate(ctx: ModuleContext<object>, canvas: CanvasLike, fn: () =>
 	}
 }
 
+/**
+ * Makes badges on a card's edge pressable. While the pointer is over a card, the core lays resize
+ * strips along its edges in a layer above every card, so a press on a badge there lands on the strip.
+ * Returns the cleanup.
+ */
+export function pressThrough(canvas: CanvasLike, selector: string): () => void {
+	const root = canvas.wrapperEl;
+	const under = (evt: MouseEvent): Element | undefined => {
+		if (!(evt.target as Element | null)?.closest(".canvas-node-interaction-layer")) return undefined;
+		return root.doc.elementsFromPoint(evt.clientX, evt.clientY).find((el) => el.closest(selector));
+	};
+	let pressed = false;
+	const down = (evt: PointerEvent) => {
+		pressed = evt.button === 0 && !!under(evt);
+		if (pressed) evt.stopImmediatePropagation();
+	};
+	const click = (evt: MouseEvent) => {
+		const el = pressed ? under(evt) : undefined;
+		pressed = false;
+		if (!el) return;
+		evt.stopImmediatePropagation();
+		el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, clientX: evt.clientX, clientY: evt.clientY }));
+	};
+	const swallow = (evt: MouseEvent) => under(evt) && evt.stopImmediatePropagation();
+	root.addEventListener("pointerdown", down, true);
+	root.addEventListener("click", click, true);
+	root.addEventListener("dblclick", swallow, true);
+	return () => {
+		root.removeEventListener("pointerdown", down, true);
+		root.removeEventListener("click", click, true);
+		root.removeEventListener("dblclick", swallow, true);
+	};
+}
+
 /** Text direction that applies to a canvas (its wrapper inherits Obsidian's UI direction). */
 export function canvasDirection(canvas: CanvasLike): "ltr" | "rtl" {
 	return getComputedStyle(canvas.wrapperEl).direction === "rtl" ? "rtl" : "ltr";
@@ -115,7 +151,7 @@ export function isHiddenNode(node: CanvasNodeLike): boolean {
 }
 
 /** Every class that takes a card or an arrow off the board (layers, pages, folded groups and branches). */
-export const OFF_BOARD_CLASSES = ["opc-layer-hidden", "opc-page-hidden", "opc-hidden-by-collapse", "opc-hidden-by-branch"] as const;
+export const OFF_BOARD_CLASSES = ["opc-layer-hidden", "opc-page-hidden", "opc-hidden-by-collapse", "opc-hidden-by-branch", "opc-filter-hidden"] as const;
 
 function offBoard(el: Element | undefined | null): boolean {
 	if (!el) return false;
@@ -178,4 +214,64 @@ export function centerOn(canvas: CanvasLike, node: CanvasNodeLike): void {
 	canvas.ty = node.y + node.height / 2;
 	canvas.zoomCenter = null;
 	canvas.markViewportChanged();
+}
+
+/** A command that acts on the active canvas; offered only when `can` says so. Changing ones pass `writable`. */
+export function canvasCommand(ctx: ModuleContext<object>, spec: { id: string; name: string; icon: string; writable?: boolean; can?: (canvas: CanvasLike) => boolean }, run: (canvas: CanvasLike) => void): void {
+	ctx.addCommand({
+		id: spec.id,
+		name: spec.name,
+		icon: spec.icon,
+		checkCallback: (checking) => {
+			const canvas = ctx.activeCanvas();
+			if (!canvas || (spec.writable && canvas.readonly) || (spec.can && !spec.can(canvas))) return false;
+			if (!checking) run(canvas);
+			return true;
+		},
+	});
+}
+
+/** A button in the board's side bar. Returns what removes it. */
+export function sideButton(canvas: CanvasLike, cls: string, icon: string, label: string, onClick: (el: HTMLElement) => void): () => void {
+	const group = canvas.canvasControlsEl.createDiv({ cls: `canvas-control-group mod-raised ${cls}` });
+	const item = group.createDiv({ cls: "canvas-control-item", attr: { "aria-label": label } });
+	setIcon(item, icon);
+	setTooltip(item, label, { placement: "left" });
+	item.addEventListener("click", () => onClick(item));
+	return () => group.remove();
+}
+
+/** Opens a canvas file (or shows the tab it is open in) and returns its live canvas. */
+export async function openCanvas(ctx: ModuleContext<object>, file: TFile, newTab = false): Promise<CanvasLike | null> {
+	const { workspace } = ctx.app;
+	const find = () => ctx.canvases().find((c) => c.view.file?.path === file.path) ?? null;
+	const open = find();
+	if (open) {
+		workspace.setActiveLeaf(open.view.leaf, { focus: true });
+		return open;
+	}
+	await workspace.getLeaf(newTab ? "tab" : false).openFile(file);
+	for (let i = 0; i < 20; i++) {
+		const canvas = find();
+		if (canvas?.nodes.size) return canvas;
+		await new Promise((r) => window.setTimeout(r, 50));
+	}
+	return find();
+}
+
+/** Selects a card and brings it into view, on whatever page it is. */
+export function goToCard(canvas: CanvasLike, id: string): void {
+	const node = canvas.nodes.get(id);
+	if (!node) return;
+	pagesHost.api?.reveal(canvas, node);
+	canvas.selectOnly(node);
+	centerOn(canvas, node);
+}
+
+/** Writes a new canvas file beside `near` (a path inside the folder to use) under a free name. */
+export async function createCanvasFile(ctx: ModuleContext<object>, folder: string, name: string, data: Pick<CanvasFileData, "nodes" | "edges">): Promise<TFile> {
+	const clean = name.replace(/[\\/:*?"<>|#^[\]]/g, " ").replace(/\s+/g, " ").trim() || "canvas";
+	let path = normalizePath(`${folder}/${clean}.canvas`);
+	for (let i = 2; ctx.app.vault.getAbstractFileByPath(path); i++) path = normalizePath(`${folder}/${clean} ${i}.canvas`);
+	return ctx.app.vault.create(path, JSON.stringify(data, null, "\t"));
 }

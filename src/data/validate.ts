@@ -44,6 +44,14 @@ import {
 	type TocBlock,
 	type TocSubGroup,
 	type TocTree,
+	BACKGROUND_FITS,
+	CARD_EFFECTS,
+	EDGE_FLOWS,
+	type BoardBackground,
+	type CardComment,
+	type CommentReply,
+	type LinkPreview,
+	type SavedView,
 } from "./schema";
 
 /** Returns the cleaned value, or undefined when the input is unusable. */
@@ -232,6 +240,14 @@ const paperSpec = objectOf<PaperSpec>(
 const layerStep = objectOf<LayerStepInfo>({ layer: nonEmptyStr, reveal: oneOf(LAYER_REVEALS), camera: oneOf(LAYER_CAMERAS) }, { required: ["layer"] });
 const layerSequence = objectOf<LayerSequence>({ steps: arrayOf(layerStep), reveal: oneOf(LAYER_REVEALS), camera: oneOf(LAYER_CAMERAS), base: arrayOf(nonEmptyStr) });
 
+const reply = objectOf<CommentReply>({ id: nonEmptyStr, text: nonEmptyStr, created: finite, author: nonEmptyStr }, { required: ["id", "text", "created"] });
+const comment = objectOf<CardComment>({ id: nonEmptyStr, text: nonEmptyStr, created: finite, author: nonEmptyStr, done: bool, replies: arrayOf(reply) }, { required: ["id", "text", "created"] });
+const webAddress: Sanitizer<string> = (raw) => (typeof raw === "string" && /^https?:\/\//i.test(raw) ? raw : undefined);
+const linkPreview = objectOf<LinkPreview>({ title: nonEmptyStr, description: nonEmptyStr, site: nonEmptyStr, image: webAddress }, { required: ["title"] });
+const savedView = objectOf<SavedView>({ id: nonEmptyStr, name: nonEmptyStr, x: finite, y: finite, zoom: finite, page: nonEmptyStr }, { required: ["id", "name", "x", "y", "zoom"] });
+const hexColor: Sanitizer<string> = (raw) => (typeof raw === "string" && /^#[0-9a-f]{6}$/i.test(raw) ? raw : undefined);
+const background = objectOf<BoardBackground>({ color: hexColor, image: nonEmptyStr, fit: oneOf(BACKGROUND_FITS), opacity: unit });
+
 export const ROOT_SHAPE: Shape<OpcRoot> = {
 	v: (raw) => {
 		const n = finite(raw);
@@ -250,6 +266,8 @@ export const ROOT_SHAPE: Shape<OpcRoot> = {
 	tocLocked: bool,
 	inkEmbeds: recordOf(arrayOf(nonEmptyStr, { min: 1 })),
 	paper: paperSpec,
+	views: arrayOf(savedView, { min: 1 }),
+	background,
 };
 
 export const NODE_SHAPE: Shape<OpcNode> = {
@@ -298,6 +316,11 @@ export const NODE_SHAPE: Shape<OpcNode> = {
 	slide: bool,
 	revealLayers: arrayOf(nonEmptyStr, { min: 1 }),
 	smartGroup: nonEmptyStr,
+	comments: arrayOf(comment, { min: 1 }),
+	effect: oneOf(CARD_EFFECTS),
+	live: oneOf(["daily"] as const),
+	preview: linkPreview,
+	sticker: bool,
 };
 
 export const EDGE_SHAPE: Shape<OpcEdge> = {
@@ -315,6 +338,7 @@ export const EDGE_SHAPE: Shape<OpcEdge> = {
 	styles: recordOf(str),
 	auto: bool,
 	bent: bool,
+	flow: oneOf(EDGE_FLOWS),
 };
 
 export const readRoot: Sanitizer<OpcRoot> = objectOf(ROOT_SHAPE, { required: ["v"] });

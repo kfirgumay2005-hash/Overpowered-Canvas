@@ -1,12 +1,18 @@
-import { TFile, setIcon, setTooltip } from "obsidian";
+import { debounce, Setting, TFile, setIcon, setTooltip } from "obsidian";
 import { defineModule, type ModuleContext } from "../../core/module";
 import type { CanvasLike } from "../../internals/types";
 import { canvasDirection, nodeType } from "../shared";
 import { search, type Searchable } from "./logic";
+import { fileText } from "./file-text";
 import { joinTopLane, LANE_RANK } from "../../ui/top-lane";
 
 const MATCH = "opc-search-match";
 const CURRENT = "opc-search-current";
+
+interface SearchSettings {
+	/** Also what PDFs and pictures say. */
+	files: boolean;
+}
 
 class CanvasSearchBar {
 	private readonly el: HTMLElement;
@@ -18,7 +24,7 @@ class CanvasSearchBar {
 	private runId = 0;
 
 	constructor(
-		private readonly ctx: ModuleContext<object>,
+		private readonly ctx: ModuleContext<SearchSettings>,
 		private readonly canvas: CanvasLike,
 	) {
 		const t = ctx.t;
@@ -67,6 +73,11 @@ class CanvasSearchBar {
 		this.canvas.wrapperEl.focus();
 	}
 
+	/** A PDF or picture was read: look again, staying on the result shown. */
+	private readonly filesRead = debounce(() => {
+		if (this.isOpen && this.input.value) void this.run(this.results[this.index]?.id);
+	}, 200);
+
 	private async collect(): Promise<Searchable[]> {
 		const items: Searchable[] = [];
 		const app = this.ctx.app;
@@ -87,7 +98,7 @@ class CanvasSearchBar {
 						this.noteText.set(file.path, body);
 					}
 					text += "\n" + body;
-				}
+				} else if (this.ctx.settings.files) text += "\n" + fileText(app, file, this.filesRead);
 			}
 			items.push({ id: node.id, kind: "node", text, x: node.x, y: node.y });
 		}
@@ -98,7 +109,7 @@ class CanvasSearchBar {
 		return items;
 	}
 
-	private async run(): Promise<void> {
+	private async run(stay?: string): Promise<void> {
 		const run = ++this.runId;
 		const items = await this.collect();
 		if (run !== this.runId) return;
@@ -106,7 +117,12 @@ class CanvasSearchBar {
 		this.results = search(items, this.input.value, canvasDirection(this.canvas) === "rtl");
 		for (const r of this.results) this.elementsOf(r).forEach((el) => el.addClass(MATCH));
 		this.index = -1;
-		if (this.results.length) this.step(1);
+		const kept = stay ? this.results.findIndex((r) => r.id === stay) : -1;
+		if (kept >= 0) {
+			this.index = kept;
+			this.elementsOf(this.results[kept]!).forEach((el) => el.addClass(CURRENT));
+			this.updateCount();
+		} else if (this.results.length) this.step(1);
 		else this.updateCount();
 	}
 
@@ -148,14 +164,15 @@ class CanvasSearchBar {
 }
 
 /** Ctrl/Cmd+F inside a canvas: search cards, notes, groups, links and edge labels; Enter / Shift+Enter jump. */
-export const canvasSearchModule = defineModule({
+export const canvasSearchModule = defineModule<SearchSettings>({
 	id: "canvas-search",
 	name: "canvasSearch.name",
 	description: "canvasSearch.desc",
 	group: "vault",
 	defaultEnabled: true,
-	defaultSettings: {},
+	defaultSettings: { files: true },
 	overlapsWith: ["advanced-canvas"],
+	sanitizeSettings: (raw) => ({ files: (raw as Partial<SearchSettings> | null)?.files !== false }),
 
 	enable(ctx) {
 		const bars = new WeakMap<CanvasLike, CanvasSearchBar>();
@@ -183,5 +200,12 @@ export const canvasSearchModule = defineModule({
 				return true;
 			},
 		});
+	},
+
+	renderSettings(el, ctx) {
+		new Setting(el)
+			.setName(ctx.t("canvasSearch.files.name"))
+			.setDesc(ctx.t("canvasSearch.files.desc"))
+			.addToggle((x) => x.setValue(ctx.settings.files).onChange((v) => void ctx.updateSettings({ files: v })));
 	},
 });

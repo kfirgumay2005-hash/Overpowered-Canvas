@@ -1,0 +1,27 @@
+body.opc-mod-saved-views .opc-views {
+	min-width: 240px;
+	padding: var(--size-4-2);
+}
+body.opc-mod-saved-views .opc-views-none {
+	max-width: 240px;
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+}
+body.opc-mod-saved-views .opc-views-row {
+	display: flex;
+	align-items: center;
+}
+body.opc-mod-saved-views .opc-views-name {
+	flex: 1;
+	justify-content: flex-start;
+	text-align: start;
+	background: none;
+	box-shadow: none;
+}
+body.opc-mod-saved-views .opc-views-name:hover {
+	background-color: var(--background-modifier-hover);
+}
+body.opc-mod-saved-views .opc-views-add {
+	width: 100%;
+	margin-top: var(--size-4-2);
+}

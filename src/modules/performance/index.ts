@@ -5,16 +5,19 @@ import { unpack } from "../../geometry/ink";
 import type { CanvasEdgeLike, CanvasLike } from "../../internals/types";
 import { mergeWithDefaults } from "../../settings/settings";
 import { cssColor } from "../minimap/logic";
-import { nodeType, isEdgeOffBoard, isOffBoard, renderedZ } from "../shared";
+import { ImageCopies } from "./images";
+import { nodeType, isEdgeOffBoard, isImageCard, isOffBoard, renderedZ } from "../shared";
 
 interface PerformanceSettings {
 	/** Below this zoom level (0 = 100%, -1 = 50%, …) large canvases switch to the fast renderer. */
 	zoom: number;
 	/** Only canvases with at least this many cards. */
 	minNodes: number;
+	/** Large pictures shown small are drawn from small copies. */
+	images: boolean;
 }
 
-const DEFAULTS: PerformanceSettings = { zoom: -1.7, minNodes: 300 };
+const DEFAULTS: PerformanceSettings = { zoom: -1.7, minNodes: 300, images: true };
 /** How long the view must stay still before sharp redraws and deferred work run. */
 const SETTLE_MS = 150;
 /** Largest cached scene bitmap side, in device pixels. */
@@ -511,23 +514,36 @@ export const performanceModule = defineModule<PerformanceSettings>({
 		return {
 			zoom: typeof s.zoom === "number" && s.zoom >= -6 && s.zoom <= 0 ? s.zoom : defaults.zoom,
 			minNodes: typeof s.minNodes === "number" && s.minNodes >= 0 ? Math.round(s.minNodes) : defaults.minNodes,
+			images: s.images !== false,
 		};
 	},
 
 	enable(ctx) {
 		const layers = new Map<CanvasLike, LodLayer>();
+		const images = new ImageCopies(() => ctx.settings.images);
+		const zooms = new WeakMap<CanvasLike, number>();
 
 		ctx.onCanvas((canvas) => {
 			layers.set(canvas, new LodLayer(ctx, canvas));
+			images.later(canvas);
 			const restore = coalesceZoomMultiplier(canvas);
 			return () => {
 				restore();
+				images.forget(canvas);
 				layers.get(canvas)?.destroy();
 				layers.delete(canvas);
 			};
 		});
 
-		ctx.on("canvas-frame", (canvas) => layers.get(canvas)?.onFrame());
+		ctx.on("canvas-frame", (canvas) => {
+			layers.get(canvas)?.onFrame();
+			if (zooms.get(canvas) === canvas.zoom) return;
+			zooms.set(canvas, canvas.zoom);
+			images.later(canvas);
+		});
+		// A picture loads a moment after its card shows.
+		ctx.on("node-render", (n) => isImageCard(n) && images.later(n.canvas));
+		ctx.on("node-moved", (n) => isImageCard(n) && images.later(n.canvas));
 		ctx.intercept("canvas-virtualize", (canvas) => (layers.get(canvas)?.deferVirtualize() ? true : undefined));
 		const changed = (canvas: CanvasLike) => layers.get(canvas)?.invalidate();
 		ctx.on("node-moved", (n) => changed(n.canvas));
@@ -546,7 +562,7 @@ export const performanceModule = defineModule<PerformanceSettings>({
 			const v = x as { canvas?: CanvasLike; nodes?: unknown } | undefined;
 			return v?.nodes ? (v as CanvasLike) : v?.canvas;
 		};
-		for (const name of ["page-shown", "branch-moved", "page-merged", "branch-collapsed", "branch-expanded", "group-collapsed", "group-expanded"]) {
+		for (const name of ["page-shown", "branch-moved", "page-merged", "branch-collapsed", "branch-expanded", "group-collapsed", "group-expanded", "board-filtered"]) {
 			ctx.registerEvent(ws.on(`overpowered-canvas:${name}`, (first: unknown) => {
 				const canvas = canvasOf(first);
 				if (canvas) changed(canvas);
@@ -555,11 +571,17 @@ export const performanceModule = defineModule<PerformanceSettings>({
 		ctx.on("history-apply", changed);
 		// Selection is drawn live on top of the cached scene.
 		ctx.on("selection-change", (canvas) => layers.get(canvas)?.schedule());
-		ctx.onSettingsChange(() => layers.forEach((l) => l.invalidate()));
+		ctx.onSettingsChange(() =>
+			layers.forEach((l, canvas) => {
+				l.invalidate();
+				images.later(canvas);
+			}),
+		);
 		ctx.registerEvent(ctx.app.workspace.on("css-change", () => layers.forEach((l) => l.restyle())));
 		ctx.register(() => {
 			layers.forEach((l) => l.destroy());
 			layers.clear();
+			images.destroy();
 		});
 	},
 
@@ -571,5 +593,9 @@ export const performanceModule = defineModule<PerformanceSettings>({
 		new Setting(el)
 			.setName(ctx.t("performance.minNodes.name"))
 			.addSlider((s) => s.setLimits(0, 2000, 50).setValue(ctx.settings.minNodes).onChange((v) => ctx.updateSettings({ minNodes: v })));
+		new Setting(el)
+			.setName(ctx.t("performance.images.name"))
+			.setDesc(ctx.t("performance.images.desc"))
+			.addToggle((x) => x.setValue(ctx.settings.images).onChange((v) => void ctx.updateSettings({ images: v })));
 	},
 });
