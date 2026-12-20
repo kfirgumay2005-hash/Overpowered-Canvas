@@ -15,7 +15,7 @@ import { layersHost } from "../layers/api";
 import { pagesHost } from "../pages/api";
 import { layerPresentationHost, type SlideRevealer } from "./api";
 import { presentedVisibility, resolveSequence, shownAt, slideSteps, type ResolvedSequence } from "./layer-steps";
-import { cleanSequence, LayerSequenceModal, toggleBaseIn, toggleStepIn } from "./layer-sequence";
+import { LayerSequenceModal, toggleBaseIn, toggleStepIn } from "./layer-sequence";
 import type { LayerSequence } from "../../data/schema";
 
 interface PresentationSettings {
@@ -663,7 +663,7 @@ export const presentationModule = defineModule<PresentationSettings>({
 		new Setting(el)
 			.setName(ctx.t("presentation.layerFade.name"))
 			.setDesc(ctx.t("presentation.layerFade.desc"))
-			.addSlider((s) => s.setLimits(0, 1500, 50).setDynamicTooltip().setValue(ctx.settings.layerFade).onChange((v) => ctx.updateSettings({ layerFade: v })));
+			.addSlider((s) => s.setLimits(0, 1500, 50).setValue(ctx.settings.layerFade).onChange((v) => ctx.updateSettings({ layerFade: v })));
 		new Setting(el)
 			.setName(ctx.t("presentation.walkKeys.name"))
 			.setDesc(ctx.t("presentation.walkKeys.desc"))

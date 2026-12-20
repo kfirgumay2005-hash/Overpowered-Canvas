@@ -84,7 +84,7 @@ export function inReadingOrder<T extends { x: number; y: number; width: number; 
 	for (const c of byTop) {
 		const row = rows[rows.length - 1];
 		const first = row?.[0];
-		if (first && Math.abs(c.y + c.height / 2 - (first.y + first.height / 2)) <= Math.min(c.height, first.height) / 2) row!.push(c);
+		if (first && Math.abs(c.y + c.height / 2 - (first.y + first.height / 2)) <= Math.min(c.height, first.height) / 2) row.push(c);
 		else rows.push([c]);
 	}
 	return rows.flatMap((r) => r.sort((a, b) => (rtl ? b.x + b.width - (a.x + a.width) : a.x - b.x)));

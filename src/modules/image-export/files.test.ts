@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { linksInText } from "./bundle";
-import { docx, inlineRuns, pptx } from "./office";
+import { docx, inlineRuns, pptx, xml } from "./office";
 import { crc32, zip } from "./zip";
 
 const enc = new TextEncoder();
@@ -71,9 +71,17 @@ describe("office files", () => {
 	});
 	it("reads inline Markdown", () => {
 		expect(inlineRuns("a **b *c*** [[n|x]] snake_case_word")).toEqual([{ text: "a " }, { bold: true, text: "b " }, { bold: true, italic: true, text: "c" }, { text: " " }, { text: "x" }, { text: " snake_case_word" }]);
+		expect(inlineRuns("_a_ (*b*) [_c_](https://e.com) ~~d~~ ==*e*== 2*3*4")).toEqual([
+			{ italic: true, text: "a" }, { text: " (" }, { italic: true, text: "b" }, { text: ") " }, { text: "_c_", href: "https://e.com" },
+			{ text: " " }, { strike: true, text: "d" }, { text: " " }, { mark: true, italic: true, text: "e" }, { text: " 2*3*4" },
+		]);
 	});
 });
 
 it("finds linked files in text", () => {
 	expect(linksInText("[[a b|c]] ![[p.pdf#page=2]] ![x](im%20g.png) [w](https://e.com) `[[no]]`")).toEqual(["a b", "p.pdf", "im g.png"]);
+});
+
+it("drops only the characters XML forbids", () => {
+	expect(xml("a\u0000\u0008\u000b\u001f\ufffe\uffffb\t\n\r<&>\" \u05d0 😀")).toBe("ab\t\n\r&lt;&amp;&gt;&quot; \u05d0 😀");
 });

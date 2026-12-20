@@ -19,8 +19,8 @@ export const pinnedCardsModule = defineModule({
 		interface Pin {
 			id: string;
 			path: string;
-			update(node: CanvasNodeLike): void;
-			close(): void;
+			update: (node: CanvasNodeLike) => void;
+			close: () => void;
 		}
 		const pins = new Map<string, Pin>();
 
@@ -34,7 +34,7 @@ export const pinnedCardsModule = defineModule({
 			const win = doc.win;
 			const el = doc.body.createDiv({ cls: "opc-pin", attr: { role: "dialog", "data-node": node.id } });
 			const bar = el.createDiv({ cls: "opc-pin-bar" });
-			bar.createSpan({ cls: "opc-pin-title", text: nodeType(node) === "file" ? (node.file as TFile).basename : (canvas.view.file?.basename ?? ""), attr: { dir: "auto" } });
+			bar.createSpan({ cls: "opc-pin-title", text: (node.file instanceof TFile ? node.file : canvas.view.file)?.basename ?? "", attr: { dir: "auto" } });
 			const tool = (icon: string, label: string, run: () => void) => {
 				const b = bar.createEl("button", { cls: "clickable-icon", attr: { "aria-label": label } });
 				setIcon(b, icon);

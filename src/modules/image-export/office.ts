@@ -12,8 +12,7 @@ const DRAW = "http://schemas.openxmlformats.org/drawingml/2006";
 
 /** Escaped, without the control characters XML 1.0 forbids. */
 export const xml = (s: string) =>
-	// eslint-disable-next-line no-control-regex
-	s.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+	s.replace(/[^\P{Cc}\t\n\r]|[\ufffe\uffff]/gu, "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 export interface Picture {
 	png: Uint8Array;
@@ -47,21 +46,23 @@ interface Run {
 	href?: string;
 }
 
-const INLINE = /(\*\*|__)(?=\S)([\s\S]+?)\1(?!\*)|(?<![\w*])([*_])(?=\S)([^*_]+?)\3(?![\w*])|~~([\s\S]+?)~~|==([\s\S]+?)==|`([^`]+)`|!?\[\[([^\]|]+)(?:\|([^\]]+))?\]\]|!?\[([^\]]*)\]\((\S+?)\)/;
+// No lookbehind (older iOS can't read it): italics take the character before them along, and come last.
+const INLINE = /(\*\*|__)(?=\S)([\s\S]+?)\1(?!\*)|~~([\s\S]+?)~~|==([\s\S]+?)==|`([^`]+)`|!?\[\[([^\]|]+)(?:\|([^\]]+))?\]\]|!?\[([^\]]*)\]\((\S+?)\)|(^|[^\w*])([*_])(?=\S)([^*_]+?)\11(?![\w*])/;
 
 /** Inline Markdown → runs of text with their look. */
 export function inlineRuns(text: string, look: Omit<Run, "text"> = {}): Run[] {
 	const out: Run[] = [];
 	let rest = text.replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "").replace(/%%[\s\S]*?%%/g, "");
 	for (let m = INLINE.exec(rest); m; m = INLINE.exec(rest)) {
-		if (m.index) out.push({ ...look, text: rest.slice(0, m.index) });
+		const before = rest.slice(0, m.index) + (m[10] ?? "");
+		if (before) out.push({ ...look, text: before });
 		if (m[2] !== undefined) out.push(...inlineRuns(m[2], { ...look, bold: true }));
-		else if (m[4] !== undefined) out.push(...inlineRuns(m[4], { ...look, italic: true }));
-		else if (m[5] !== undefined) out.push(...inlineRuns(m[5], { ...look, strike: true }));
-		else if (m[6] !== undefined) out.push(...inlineRuns(m[6], { ...look, mark: true }));
-		else if (m[7] !== undefined) out.push({ ...look, code: true, text: m[7] });
-		else if (m[8] !== undefined) out.push({ ...look, text: m[9] ?? m[8] });
-		else out.push({ ...look, text: m[10] || m[11]!, ...(/^https?:/i.test(m[11]!) ? { href: m[11]! } : {}) });
+		else if (m[3] !== undefined) out.push(...inlineRuns(m[3], { ...look, strike: true }));
+		else if (m[4] !== undefined) out.push(...inlineRuns(m[4], { ...look, mark: true }));
+		else if (m[5] !== undefined) out.push({ ...look, code: true, text: m[5] });
+		else if (m[6] !== undefined) out.push({ ...look, text: m[7] ?? m[6] });
+		else if (m[12] !== undefined) out.push(...inlineRuns(m[12], { ...look, italic: true }));
+		else out.push({ ...look, text: m[8] || m[9]!, ...(/^https?:/i.test(m[9]!) ? { href: m[9]! } : {}) });
 		rest = rest.slice(m.index + m[0].length);
 	}
 	if (rest) out.push({ ...look, text: rest });

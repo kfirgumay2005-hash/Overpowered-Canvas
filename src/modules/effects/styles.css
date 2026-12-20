@@ -45,13 +45,13 @@ body.opc-mod-effects .canvas-node[data-opc-effect="pulse"]::before {
 	pointer-events: none;
 }
 /* Shapes are drawn by their own outline: the light follows it, not the box around it. */
-body.opc-mod-effects .canvas-node[data-opc-effect][data-opc-effect][data-opc-effect]:has(> svg.opc-shape) > .canvas-node-container {
+body.opc-mod-effects .canvas-node[data-opc-effect][data-opc-effect][data-opc-effect][data-opc-shape] > .canvas-node-container {
 	border-color: transparent;
 	box-shadow: none;
 	backdrop-filter: none;
 	background-color: transparent;
 }
-body.opc-mod-effects .canvas-node[data-opc-effect]:has(> svg.opc-shape)::before {
+body.opc-mod-effects .canvas-node[data-opc-effect][data-opc-shape]::before {
 	content: none;
 }
 body.opc-mod-effects .canvas-node[data-opc-effect="glow"] > svg.opc-shape {

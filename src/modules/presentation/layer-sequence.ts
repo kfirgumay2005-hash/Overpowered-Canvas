@@ -18,7 +18,7 @@ export interface SequenceStore {
 }
 
 /** Drops empty fields; nothing left means no sequence at all. */
-export function cleanSequence(seq: LayerSequence): LayerSequence | undefined {
+function cleanSequence(seq: LayerSequence): LayerSequence | undefined {
 	const out: LayerSequence = {};
 	// An empty list is kept: no steps chosen (no list at all plays every layer).
 	if (seq.steps) out.steps = seq.steps.map((s) => ({ layer: s.layer, ...(s.reveal ? { reveal: s.reveal } : {}), ...(s.camera ? { camera: s.camera } : {}) }));
