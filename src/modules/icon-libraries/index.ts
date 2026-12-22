@@ -303,6 +303,7 @@ export const iconLibrariesModule = defineModule<IconLibrariesSettings>({
 			const found = await pcLibraries();
 			if (!found.length) return void new Notice(t("iconLibraries.fromPc.none"), 10000);
 			const here = new Set((await store.list()).filter((l) => l.own && kindOf(l.file) === "kicad").map((l) => l.file.basename));
+			if (found.every((l) => here.has(l.name))) return void new Notice(t("iconLibraries.fromPc.known"));
 			new PcLibrariesModal(app, t, found, here, (chosen) => void importFiles(chosen.map((l) => ({ name: `${l.name}.${SYMBOLS_EXTENSION}`, text: () => readPcLibrary(l) })))).open();
 		};
 		/** A few of KiCad's libraries to start with, for those who don't have KiCad. */

@@ -2050,6 +2050,7 @@ export const hi: Record<I18nKey, string> = {
 	"iconLibraries.fromPc.search": "लाइब्रेरी खोजें…",
 	"iconLibraries.fromPc.chosen": "{count} चुनी गईं, {size} MB",
 	"iconLibraries.fromPc.none": "इस कंप्यूटर पर KiCad नहीं मिला। उसके बिना कुछ डाउनलोड करने के लिए “बुनियादी लाइब्रेरी” दबाएँ।",
+	"iconLibraries.fromPc.known": "इस कंप्यूटर के KiCad की सभी लाइब्रेरी पहले से आपके वॉल्ट में हैं।",
 	"iconLibraries.fromPc.here": "आपके वॉल्ट में",
 	"iconLibraries.fromPc.mine": "आपकी अपनी",
 	"circuits.noLibrary": "इस सिंबल की लाइब्रेरी वॉल्ट में नहीं है। सिंबल को घुमाने या पलटने के लिए उसे फिर से आयात करें।",

@@ -250,3 +250,6 @@ body.opc-mod-icon-libraries .opc-pc-libraries-sum {
 	flex: 1;
 	align-self: center;
 }
+body.opc-mod-icon-libraries .opc-pc-library.is-here {
+	opacity: 0.6;
+}

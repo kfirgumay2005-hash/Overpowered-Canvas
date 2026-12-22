@@ -2050,6 +2050,7 @@ export const zh: Record<I18nKey, string> = {
 	"iconLibraries.fromPc.search": "搜索库…",
 	"iconLibraries.fromPc.chosen": "已选 {count} 个，{size} MB",
 	"iconLibraries.fromPc.none": "此电脑上未找到 KiCad。点击“基础库”即可在没有它的情况下下载一些库。",
+	"iconLibraries.fromPc.known": "此电脑上 KiCad 的所有库都已在你的仓库中。",
 	"iconLibraries.fromPc.here": "已在仓库中",
 	"iconLibraries.fromPc.mine": "你自己的",
 	"circuits.noLibrary": "此符号的库不在仓库中。请重新导入后再旋转或镜像该符号。",

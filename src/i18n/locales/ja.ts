@@ -2050,6 +2050,7 @@ export const ja: Record<I18nKey, string> = {
 	"iconLibraries.fromPc.search": "ライブラリを検索…",
 	"iconLibraries.fromPc.chosen": "{count} 件選択、{size} MB",
 	"iconLibraries.fromPc.none": "このパソコンに KiCad が見つかりませんでした。「基本ライブラリ」を押すと、KiCad がなくてもダウンロードできます。",
+	"iconLibraries.fromPc.known": "このパソコンの KiCad のライブラリは、すべてすでに保管庫にあります。",
 	"iconLibraries.fromPc.here": "保管庫にあります",
 	"iconLibraries.fromPc.mine": "自作",
 	"circuits.noLibrary": "この記号のライブラリが保管庫にありません。回転や反転をするには、もう一度取り込んでください。",

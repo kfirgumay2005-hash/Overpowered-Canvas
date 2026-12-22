@@ -2052,6 +2052,7 @@ export const en = {
 	"iconLibraries.fromPc.search": "Search libraries…",
 	"iconLibraries.fromPc.chosen": "{count} chosen, {size} MB",
 	"iconLibraries.fromPc.none": "KiCad was not found on this computer. Press “Basic libraries” to download some without it.",
+	"iconLibraries.fromPc.known": "All libraries of the KiCad on this computer are already in your vault.",
 	"iconLibraries.fromPc.here": "In your vault",
 	"iconLibraries.fromPc.mine": "Your own",
 	"circuits.noLibrary": "The library of this symbol is not in the vault. Import it again to turn or mirror the symbol.",

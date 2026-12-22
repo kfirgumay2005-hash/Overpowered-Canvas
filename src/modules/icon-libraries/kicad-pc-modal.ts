@@ -42,6 +42,9 @@ export class PcLibrariesModal extends Modal {
 			const row = list.createEl("label", { cls: "opc-pc-library" });
 			const box = row.createEl("input", { type: "checkbox" });
 			box.checked = chosen.has(l);
+			// Another version of it would come in as a second library of that name.
+			box.disabled = this.here.has(l.name);
+			row.toggleClass("is-here", box.disabled);
 			box.addEventListener("change", () => {
 				if (box.checked) chosen.add(l);
 				else chosen.delete(l);

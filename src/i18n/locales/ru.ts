@@ -2050,6 +2050,7 @@ export const ru: Record<I18nKey, string> = {
 	"iconLibraries.fromPc.search": "Поиск библиотек…",
 	"iconLibraries.fromPc.chosen": "Выбрано: {count}, {size} МБ",
 	"iconLibraries.fromPc.none": "KiCad на этом компьютере не найден. Нажмите «Базовые библиотеки», чтобы скачать некоторые без него.",
+	"iconLibraries.fromPc.known": "Все библиотеки KiCad с этого компьютера уже есть в хранилище.",
 	"iconLibraries.fromPc.here": "В хранилище",
 	"iconLibraries.fromPc.mine": "Ваша",
 	"circuits.noLibrary": "Библиотеки этого символа нет в хранилище. Импортируйте её снова, чтобы повернуть или отразить символ.",
