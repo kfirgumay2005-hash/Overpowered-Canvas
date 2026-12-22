@@ -71,6 +71,7 @@
 @import "./modules/pinned-cards/styles.css";
 @import "./modules/stickers/styles.css";
 @import "./modules/icon-libraries/styles.css";
+@import "./modules/circuits/styles.css";
 @import "./modules/note-views/styles.css";
 
 .opc-setting-note {

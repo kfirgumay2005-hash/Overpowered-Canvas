@@ -2,8 +2,10 @@ body.opc-mod-icon-libraries .opc-icons {
 	display: flex;
 	flex-direction: column;
 	/* Its place is worked out before the libraries are read. */
-	width: min(340px, calc(100vw - 16px));
+	width: 340px;
+	max-width: calc(100vw - 16px);
 	height: min(460px, 70vh);
+	max-height: calc(100vh - 16px);
 	padding: var(--size-4-2);
 	overflow: hidden;
 }
@@ -21,6 +23,7 @@ body.opc-mod-icon-libraries .opc-icons-search {
 body.opc-mod-icon-libraries .opc-icons-top {
 	display: flex;
 	flex: none;
+	flex-wrap: wrap;
 	gap: var(--size-4-2);
 	align-items: center;
 	margin-bottom: var(--size-4-2);
@@ -164,4 +167,89 @@ body.opc-mod-icon-libraries .opc-icons-get {
 }
 body.opc-mod-icon-libraries .opc-icons-get > span {
 	display: flex;
+}
+body.opc-mod-icon-libraries .opc-icons-tabs {
+	display: flex;
+	flex: none;
+	gap: var(--size-4-1);
+	margin-bottom: var(--size-4-2);
+	border-bottom: 1px solid var(--background-modifier-border);
+}
+body.opc-mod-icon-libraries .opc-icons-tab {
+	display: flex;
+	flex: 1;
+	gap: var(--size-4-1);
+	align-items: center;
+	border-radius: 0;
+	border-bottom: 2px solid transparent;
+	color: var(--text-muted);
+	background: none;
+	box-shadow: none;
+}
+body.opc-mod-icon-libraries .opc-icons-tab > span:first-child {
+	display: flex;
+}
+body.opc-mod-icon-libraries .opc-icons-tab.is-active {
+	border-bottom-color: var(--interactive-accent);
+	color: var(--text-normal);
+}
+body.opc-mod-icon-libraries .opc-icons-about {
+	flex: none;
+	margin-bottom: var(--size-4-2);
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+	line-height: var(--line-height-tight);
+}
+/* The circles arrows are pulled from, around KiCad symbols: off when the user says so. */
+body.opc-mod-icon-libraries .opc-no-symbol-arrows .opc-on-symbol .canvas-node-connection-point {
+	display: none;
+}
+body.opc-mod-icon-libraries .opc-icons-star.is-on {
+	color: var(--color-yellow);
+}
+body.opc-mod-icon-libraries .opc-icons-star.is-on svg {
+	fill: currentcolor;
+}
+/* Icons are drawn in the page: pictures blink whenever the board is painted again. */
+body.opc-mod-icon-libraries .canvas-node-container > .opc-icon-drawing {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	pointer-events: none;
+}
+body.opc-mod-icon-libraries .opc-icon-drawn > .canvas-node-container > .canvas-node-content > img {
+	visibility: hidden;
+}
+body.opc-mod-icon-libraries .opc-pc-libraries input[type="search"] {
+	width: 100%;
+	margin-bottom: var(--size-4-2);
+}
+body.opc-mod-icon-libraries .opc-pc-libraries-list {
+	max-height: 50vh;
+	overflow-y: auto;
+}
+body.opc-mod-icon-libraries .opc-pc-library {
+	display: flex;
+	gap: var(--size-4-2);
+	align-items: center;
+	padding: var(--size-4-1) var(--size-4-2);
+	border-radius: var(--radius-s);
+}
+body.opc-mod-icon-libraries .opc-pc-library:hover {
+	background-color: var(--background-modifier-hover);
+}
+body.opc-mod-icon-libraries .opc-pc-library-name {
+	flex: 1;
+}
+body.opc-mod-icon-libraries :is(.opc-pc-library-note, .opc-pc-library-size, .opc-pc-libraries-sum) {
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+}
+body.opc-mod-icon-libraries .opc-pc-libraries-sum {
+	flex: 1;
+	align-self: center;
+}
+body.opc-mod-icon-libraries .opc-pc-library.is-here {
+	opacity: 0.6;
 }

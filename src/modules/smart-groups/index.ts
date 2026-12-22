@@ -295,6 +295,13 @@ export const smartGroupsModule = defineModule<SmartGroupSettings>({
 		ctx.addCanvasKey({ shortcut: "groups.group", handle: (canvas) => group(canvas) });
 		ctx.addCanvasKey({ shortcut: "groups.ungroup", handle: (canvas) => ungroup(canvas) });
 
+		/** Every selected node shares one group (toolbar icon only; no canvas at hand). */
+		const isOneGroupOf = (selection: CanvasItemLike[]) => {
+			const nodes = selection.filter(isNode);
+			if (nodes.length === 0) return false;
+			const g = smartGroupOf(nodes[0]!);
+			return !!g && nodes.every((n) => smartGroupOf(n) === g);
+		};
 		ctx.addMenuButton({
 			id: "smart-group",
 			command: false,
@@ -305,13 +312,6 @@ export const smartGroupsModule = defineModule<SmartGroupSettings>({
 			isActive: (selection) => isOneGroupOf(selection),
 			onClick: ({ canvas }) => (isOneGroup(canvas) ? ungroup(canvas) : canGroup(canvas) ? group(canvas) : ungroup(canvas)),
 		});
-		/** Every selected node shares one group (toolbar icon only; no canvas at hand). */
-		const isOneGroupOf = (selection: CanvasItemLike[]) => {
-			const nodes = selection.filter(isNode);
-			if (nodes.length === 0) return false;
-			const g = smartGroupOf(nodes[0]!);
-			return !!g && nodes.every((n) => smartGroupOf(n) === g);
-		};
 
 		const addItems = (menu: Menu, canvas: CanvasLike, node?: CanvasNodeLike) => {
 			if (canvas.readonly) return;

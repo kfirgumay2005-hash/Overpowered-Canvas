@@ -11,8 +11,8 @@ const MODES: SplitMode[] = ["headings", "list", "paragraphs"];
 const ICONS: Record<SplitMode, string> = { headings: "heading", list: "list", paragraphs: "pilcrow" };
 const GAP = 20;
 /** What of a card's own data is its look (the format brush copies it). */
-const LOOK = ["shape", "border", "align", "valign", "font", "fontSize", "fill", "stroke", "strokeWidth", "opacity", "styles", "effect"] as const;
-const EDGE_LOOK = ["path", "arrows", "route", "styles", "flow"] as const;
+const LOOK = ["shape", "border", "align", "valign", "font", "fontSize", "fill", "stroke", "strokeWidth", "opacity", "styles", "effect", "effectColors", "symbolColors"] as const;
+const EDGE_LOOK = ["path", "arrows", "route", "styles", "flow", "flowColors"] as const;
 /** Kinds that are only another look of a text card. */
 const LOOK_KINDS: ReadonlySet<string | undefined> = new Set([undefined, "shape", "sticky"]);
 

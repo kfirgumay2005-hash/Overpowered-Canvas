@@ -1,4 +1,4 @@
-import { Modal, Notice, Platform, Setting, type App, type TFile } from "obsidian";
+import { Modal, Notice, Setting, type App } from "obsidian";
 import { defineModule } from "../../core/module";
 import type { Translate } from "../../i18n";
 import { isCanvasView } from "../../internals/guards";
@@ -9,6 +9,7 @@ import { writeOutline } from "../canvas-markdown/outline";
 import { buildStructure } from "../canvas-markdown/structure";
 import { orderFrames } from "../frames/logic";
 import { canvasDirection, isOffBoard, nodeType, selectedNodes } from "../shared";
+import { saveFile } from "../../ui/save-file";
 import { collectFiles } from "./bundle";
 import { exportCanvasSvg, svgToPng, type ExportOptions } from "./exporter";
 import { htmlPage } from "./html";
@@ -100,24 +101,6 @@ class ExportModal extends Modal {
 	}
 }
 
-/** Writes the file: native save dialog on desktop, the vault's attachment folder on mobile. */
-async function save(app: App, canvasFile: TFile | null, name: string, data: ArrayBuffer | string): Promise<string | null> {
-	const electron = (window as unknown as { electron?: { remote?: { dialog?: { showSaveDialog(opts: object): Promise<{ canceled: boolean; filePath?: string }> } } } }).electron;
-	const nodeRequire = (window as unknown as { require?: (m: string) => unknown }).require;
-	if (Platform.isDesktopApp && electron?.remote?.dialog && nodeRequire) {
-		const ext = name.split(".").pop() ?? "png";
-		const res = await electron.remote.dialog.showSaveDialog({ defaultPath: name, filters: [{ name: ext.toUpperCase(), extensions: [ext] }], properties: ["showOverwriteConfirmation"] });
-		if (res.canceled || !res.filePath) return null;
-		const fs = nodeRequire("fs") as { promises: { writeFile(p: string, d: Uint8Array | string): Promise<void> } };
-		await fs.promises.writeFile(res.filePath, typeof data === "string" ? data : new Uint8Array(data));
-		return res.filePath;
-	}
-	const path = await app.fileManager.getAvailablePathForAttachment(name, canvasFile?.path);
-	if (typeof data === "string") await app.vault.create(path, data);
-	else await app.vault.createBinary(path, data);
-	return path;
-}
-
 /** Saves the canvas (or the selection) as a picture, a web page, a presentation, a document or a ZIP with every file it uses. */
 export const imageExportModule = defineModule<ExportSettings>({
 	id: "image-export",
@@ -188,7 +171,7 @@ export const imageExportModule = defineModule<ExportSettings>({
 					new Notice(ctx.t("imageExport.empty"));
 					return;
 				}
-				const where = await save(ctx.app, canvas.view.file, `${base}.${choice.format}`, out);
+				const where = await saveFile(ctx.app, canvas.view.file, `${base}.${choice.format}`, out);
 				if (!where) return;
 				new Notice(ctx.t("imageExport.saved", { path: where }));
 				ctx.events.emit("board-exported", canvas, choice.format, where);

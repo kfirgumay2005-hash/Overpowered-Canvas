@@ -371,6 +371,12 @@ export interface LayerInfo {
 export const CARD_FONTS = ["hand"] as const;
 export type CardFont = (typeof CARD_FONTS)[number];
 
+/** Colors ("#rrggbb") of the parts of an effect, by the part's number. */
+export type PartColors = Partial<Record<"1" | "2" | "3" | "4" | "5", string>>;
+
+export const SYMBOL_PARTS = ["lines", "body", "names", "numbers", "label"] as const;
+export type SymbolColors = Partial<Record<(typeof SYMBOL_PARTS)[number], string>>;
+
 export interface OpcNode {
 	kind?: NodeKind;
 	shape?: ShapeName;
@@ -426,12 +432,46 @@ export interface OpcNode {
 	smartGroup?: string;
 	comments?: CardComment[];
 	effect?: CardEffect;
+	/** The user's colors for the parts of the effect. */
+	effectColors?: PartColors;
+	/** The user's colors for the parts of a circuit symbol. */
+	symbolColors?: SymbolColors;
 	/** A note card that follows the calendar: it always shows today's daily note. */
 	live?: "daily";
 	/** A web page card shown as a title, text and picture (absent: the live page). */
 	preview?: LinkPreview;
 	/** A picture without a card around it. */
+	/** This card is the parts list of the board's circuit; made again, it is updated. */
+	partsList?: boolean;
+	symbol?: SymbolInfo;
 	sticker?: boolean;
+}
+
+/** Quarter turns, clockwise. */
+export type SymbolTurn = 0 | 90 | 180 | 270;
+/** A pin: its number, its place in the symbol's own size, the side a wire leaves it on. */
+export type SymbolPin = [id: string, x: number, y: number, side: EdgeSide];
+
+/** A circuit symbol (on a picture card): what wires connect to, and where it came from. */
+export interface SymbolInfo {
+	/** The size its pins are measured in. */
+	w: number;
+	h: number;
+	pins: SymbolPin[];
+	/** Its library (the file's name) and its name there, to draw it turned. */
+	lib: string;
+	name: string;
+	unit?: number;
+	turn?: SymbolTurn;
+	mirror?: boolean;
+	/** Its number, written beside it: "R1". */
+	label?: string;
+	/** Its value, below the number: "10k". */
+	value?: string;
+	/** Pins meant to stay unconnected. */
+	nc?: string[];
+	/** Not a part but a dot where wires meet: four pins in one place, one for each side. */
+	joint?: boolean;
 }
 
 export interface OpcEdge {
@@ -451,8 +491,11 @@ export interface OpcEdge {
 	auto?: boolean;
 	/** `route` was set by auto layout because no side gave a clear path; a later layout may undo it. */
 	bent?: boolean;
+	/** The pins of circuit symbols its ends are on. */
+	pins?: { from?: string; to?: string };
 	/** Dots or dashes running along the edge in its direction. */
 	flow?: EdgeFlow;
+	flowColors?: PartColors;
 }
 
 /** Values equal to these are not stored, which keeps files small. */

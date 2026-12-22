@@ -116,6 +116,8 @@ export interface PublicEventMap {
 	"sticker-added": [canvas: CanvasLike, node: CanvasNodeLike];
 	"icon-library-imported": [path: string, icons: number];
 	"icon-added": [canvas: CanvasLike, node: CanvasNodeLike];
+	"wire-added": [canvas: CanvasLike, edge: CanvasEdgeLike];
+	"symbol-turned": [canvas: CanvasLike, node: CanvasNodeLike];
 	"note-view-copied": [canvas: CanvasLike, link: string];
 	"note-view-changed": [canvasFile: TFile, notePath: string];
 	"board-exported": [canvas: CanvasLike, format: string, path: string];

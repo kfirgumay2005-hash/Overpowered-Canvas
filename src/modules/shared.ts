@@ -4,7 +4,7 @@ import { isEdge, isNode } from "../core/canvas-ui";
 import type { ModuleContext } from "../core/module";
 import { ReadOnlyExtraDataError } from "../data/access";
 import { InvalidExtraDataError } from "../data/validate";
-import type { CanvasEdgeLike, CanvasItemLike, CanvasLike, CanvasNodeLike } from "../internals/types";
+import type { CanvasEdgeLike, CanvasItemLike, CanvasLike, CanvasNodeLike, Point } from "../internals/types";
 import type { CanvasFileData } from "../data/json-canvas";
 import { logError } from "../core/log";
 import { pagesHost } from "./pages/api";
@@ -197,6 +197,58 @@ export function claimTool(canvas: CanvasLike, id: string, stop: () => void): voi
 /** The tool `id` ended on this canvas. */
 export function releaseTool(canvas: CanvasLike, id: string): void {
 	if (activeTools.get(canvas)?.id === id) activeTools.delete(canvas);
+}
+
+/** A tool that has the pointer now, if any. */
+export const activeTool = (canvas: CanvasLike): string | undefined => activeTools.get(canvas)?.id;
+
+/**
+ * Calls back after the user drew an edge or moved one of its ends: the edge, the end that was dropped
+ * on a card, and where. Runs once the core has finished connecting, within its undo step.
+ */
+export function onEdgeDropped(canvas: CanvasLike, cb: (edge: CanvasEdgeLike, end: "from" | "to", pos: Point) => void): () => void {
+	let before: Set<CanvasEdgeLike> | null = null;
+	let dragged: CanvasEdgeLike | null = null;
+	const onDown = (evt: PointerEvent) => {
+		const target = evt.target as Element | null;
+		if (!target || canvas.readonly) return;
+		if (target.closest(".canvas-node-connection-point")) {
+			before = new Set(canvas.edges.values());
+			dragged = null;
+		} else if (target.closest(".canvas-edges g")) {
+			const g = target.closest("g");
+			dragged = [...canvas.edges.values()].find((e) => e.lineGroupEl === g) ?? null;
+			before = dragged ? new Set(canvas.edges.values()) : null;
+		}
+	};
+	const settle = (known: Set<CanvasEdgeLike>, old: CanvasEdgeLike | null, pos: Point) => {
+		const edge = old && canvas.edges.has(old.id) ? old : [...canvas.edges.values()].find((e) => !known.has(e));
+		if (!edge) return;
+		const target = canvas
+			.getIntersectingNodes({ minX: pos.x, minY: pos.y, maxX: pos.x, maxY: pos.y })
+			.filter((n) => nodeType(n) !== "group" || n === edge.to.node || n === edge.from.node)
+			.find((n) => n === edge.to.node || n === edge.from.node);
+		if (target) cb(edge, edge.to.node === target ? "to" : "from", pos);
+	};
+	const onUp = (evt: PointerEvent) => {
+		if (!before) return;
+		const known = before;
+		const old = dragged;
+		before = null;
+		dragged = null;
+		// One of our tools took the press: nothing of the core's was dropped.
+		if (activeTool(canvas)) return;
+		const pos = canvas.posFromEvt(evt);
+		// Let the core finish connecting first.
+		window.setTimeout(() => settle(known, old, pos));
+	};
+	const win = canvas.wrapperEl.win;
+	canvas.wrapperEl.addEventListener("pointerdown", onDown, true);
+	win.addEventListener("pointerup", onUp, true);
+	return () => {
+		canvas.wrapperEl.removeEventListener("pointerdown", onDown, true);
+		win.removeEventListener("pointerup", onUp, true);
+	};
 }
 
 /** Pointer capture that tolerates pointers the browser no longer tracks (synthetic or ended). */

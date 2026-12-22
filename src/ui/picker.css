@@ -56,3 +56,111 @@
 	margin-inline-start: auto;
 	color: var(--text-accent);
 }
+
+/* Edges and corners of a panel that can be resized. */
+.opc-panel-resize {
+	position: absolute;
+	z-index: 2;
+	touch-action: none;
+}
+.opc-panel-resize:is(.mod-n, .mod-s) {
+	left: 0;
+	right: 0;
+	height: 6px;
+	cursor: ns-resize;
+}
+.opc-panel-resize:is(.mod-e, .mod-w) {
+	top: 0;
+	bottom: 0;
+	width: 6px;
+	cursor: ew-resize;
+}
+.opc-panel-resize:is(.mod-ne, .mod-nw, .mod-se, .mod-sw) {
+	width: 14px;
+	height: 14px;
+}
+.opc-panel-resize:is(.mod-nw, .mod-se) {
+	cursor: nwse-resize;
+}
+.opc-panel-resize:is(.mod-ne, .mod-sw) {
+	cursor: nesw-resize;
+}
+.opc-panel-resize:is(.mod-n, .mod-ne, .mod-nw) {
+	top: 0;
+}
+.opc-panel-resize:is(.mod-s, .mod-se, .mod-sw) {
+	bottom: 0;
+}
+.opc-panel-resize:is(.mod-e, .mod-ne, .mod-se) {
+	right: 0;
+}
+.opc-panel-resize:is(.mod-w, .mod-nw, .mod-sw) {
+	left: 0;
+}
+.opc-panel-resize.is-grip::after {
+	content: "";
+	position: absolute;
+	inset: 3px;
+	border: 0 solid var(--text-faint);
+}
+.opc-panel-resize.is-grip:hover::after {
+	border-color: var(--text-accent);
+}
+.opc-panel-resize.is-grip.mod-se::after {
+	border-width: 0 2px 2px 0;
+}
+.opc-panel-resize.is-grip.mod-sw::after {
+	border-width: 0 0 2px 2px;
+}
+.opc-panel-resize.is-grip.mod-ne::after {
+	border-width: 2px 2px 0 0;
+}
+.opc-panel-resize.is-grip.mod-nw::after {
+	border-width: 2px 0 0 2px;
+}
+@media (pointer: coarse) {
+	.opc-panel-resize.is-grip {
+		width: 26px;
+		height: 26px;
+	}
+	.opc-panel-resize.is-grip::after {
+		inset: 5px;
+	}
+}
+
+/* Colors of the parts of an effect or a symbol. */
+.opc-swatches {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--size-4-2);
+	align-items: center;
+	padding: var(--size-4-1);
+}
+.opc-swatch {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	align-items: center;
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+}
+.opc-swatch input[type="color"] {
+	width: 30px;
+	height: 30px;
+	cursor: pointer;
+}
+.opc-effect-colors {
+	/* The same height for every effect: nothing jumps while pointing at them. */
+	min-height: 86px;
+	border-top: 1px solid var(--background-modifier-border);
+	margin-top: var(--size-4-1);
+}
+.opc-effect-hint {
+	max-width: 230px;
+	padding: var(--size-4-2);
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+}
+.opc-picker-item.is-pointed:not(.is-active) {
+	background-color: var(--background-modifier-hover);
+}

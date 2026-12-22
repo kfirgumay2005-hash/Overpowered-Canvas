@@ -745,7 +745,8 @@ Automated runtime checks of every item below were run in an isolated Obsidian 1.
 3. **Filter:** by color, by tag, linked to a card; dim and hide (setting); × restores everything, the
    file is unchanged. Saved views across pages. A pinned card stays over other tabs, drags and resizes.
 4. **Looks:** every effect on a plain, colored, dashed and shaped card; dots follow a moved arrow;
-   reduced motion stops them. Background color and picture. Sticker from the folder and from a card.
+   reduced motion stops them. Point at an effect: a color for each part, seen at once, one undo step each; the arrow
+   brings the original ones back. Background color and picture. Sticker from the folder and from a card.
 5. **Boards from notes:** from a note, from a folder, *Add linked notes* on a board with cards around
    (nothing overlaps). Today's note card after midnight. Mermaid out, back in: same boxes and labels.
 6. **Export:** all six formats of a right-to-left map; open the results in a browser, PowerPoint and Word.
@@ -795,3 +796,37 @@ Automated runtime checks of every item below were run in an isolated Obsidian 1.
 2. **News after an update** (settings, under Interface language): *message too* also shows a message at the next
    update, a tap on it opens the list; *Off* hides the dot and the marks at once. A new installation has no news.
 3. The shortcuts button on the side bar shows a keyboard; with the plugin off, Obsidian's question mark is back.
+
+## Circuits (tutorial 44)
+
+1. Library button → **Import** `Device.kicad_sym` (KiCad's *share/kicad/symbols*, or the panel's link): it opens at
+   once and pictures appear while scrolling. A chip with several parts is listed as "74LS00 A", "74LS00 B"…
+   An old `.lib` and its `.dcm` chosen together: one library with descriptions; the `.dcm` alone adds them to a library
+   of that name, or says to take the `.lib`.
+2. Drag R, Q_NPN, LED and GND onto the board: labels R1, Q1, D1, GND; pins sit on the canvas grid.
+3. Pin → pin by dragging, and by clicking one and then the other: a wire without arrowheads. Dropped on a
+   normal card it holds on to its side; dropped on nothing, or `Esc`, there is no wire. One undo step each.
+4. Move, turn and mirror a wired symbol: the wires follow and go round the symbols. A press on a symbol away
+   from its pins still drags it. Read-only boards start no wires.
+5. An ordinary arrow dropped at a pin holds on to it. Drag a wire near one of its ends: that end moves to another
+   pin or card, also on a tall chip; dropped on nothing, the wire stays as it was. A click still selects the wire.
+6. Pointer over a pin: a red dot; away from it, gone. The end of a wire over a pin is red too.
+7. Library panel: a tab each for Excalidraw and KiCad (the last one is remembered; an import opens the right one);
+   the two switches are only in Excalidraw. Resize by any edge or corner, reopen: same size. The pencil renames a
+   library, an empty name brings the first one back; turning a symbol of a renamed library still works.
+8. **Export**, then **Import** that `.opclib` in another vault: all libraries, with their names; again: all known.
+   The import dialog lists only library files (on a computer).
+9. KiCad tab → **Hide arrow circles on symbols** (on from the start): none of the four circles around a symbol, still around other cards.
+10. iPad: Export says where in the vault the file is; Import can pick every file; resize by the corner grip; tap a pin, tap another; also with the pencil, and while the pen tool is on (it must draw, not wire).
+11. Drop a wire on the middle of another one: a dot, both halves still there, one undo step. Delete one of the three
+    wires: the dot is gone and one wire is left; undo brings all back in one step. Click a dot, then drag it: it moves.
+12. The tag button: number and value in two fields. Turning keeps both. An old "R1 10k" opens as R1 and 10k.
+13. **Parts list** (KiCad tab, or the command): equal values in one row; again after a change: same card, text around the
+    table kept. **Mark unconnected pins** (on from the start): orange rings, gone as soon as a wire is connected.
+14. Search "multiplexer" finds chips by description. Right click (or hold) an icon → star: it is under Favorites. Icons
+    placed are under Recently used the next time the panel opens.
+15. Press, drag and select symbols many times: they never blink.
+16. KiCad tab → **Basic libraries** (also on iPad): six libraries. **From KiCad on this computer** (computers only): a
+    list with the common ones checked; without KiCad a notice says what to do.
+17. Paint bucket in the toolbar of a symbol (or several): lines, body, pin names, numbers, label. Turning keeps them.
+18. Number and value: the unit, prefix and sign buttons write at the caret of the field in use; on iPad the keyboard stays.

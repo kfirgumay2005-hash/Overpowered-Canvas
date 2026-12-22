@@ -105,6 +105,8 @@ const WATCHED_EVENTS = [
 	"branch-moved",
 	"page-merged",
 	"icon-added",
+	"wire-added",
+	"symbol-turned",
 	"note-view-copied",
 	"note-view-changed",
 ] as const;

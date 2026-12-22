@@ -2,8 +2,9 @@
  * The tutorials. Each builds a small demo board and walks through a feature with tasks that are
  * checked on the live board; "Show me" does the task for the user, on the same board.
  */
+import { closePicker } from "../ui/picker";
 import type { CanvasEdgeData, CanvasFileData, CanvasNodeData } from "../data/json-canvas";
-import { SCHEMA_KEY, type LayerInfo, type OpcRoot, type ShapeName } from "../data/schema";
+import { SCHEMA_KEY, type LayerInfo, type OpcEdge, type OpcNode, type OpcRoot, type ShapeName } from "../data/schema";
 import { builtinTemplate } from "../modules/board-templates/builtins";
 import { reid, translate as shiftData } from "../modules/board-templates/logic";
 import { STICKY_COLORS } from "../modules/sticky-notes/logic";
@@ -13,6 +14,7 @@ import { CHILD_SHAPES } from "../modules/mindmap";
 import { parseFontSize } from "../modules/note-font-size/logic";
 import { reviewSnapshot } from "../modules/flowchart-review";
 import { iconLibrariesHost } from "../modules/icon-libraries/api";
+import { drawSymbol, parseSymbols } from "../modules/icon-libraries/kicad";
 import { BARS_TUTORIAL } from "./runner";
 import { added, addedEdges, arrow, card, count, edge, edgesOf, ellipsePoints, extraOf, findNode, group, ink, kindOf, nodesOf, practicePdf, randomId, shape, sticky, strokeCount, title } from "./board";
 import type { Translate } from "../i18n";
@@ -5154,12 +5156,16 @@ const PRACTICE_STAR = `<svg xmlns="http://www.w3.org/2000/svg" width="300" heigh
 const starName = (t: TutorialRuntime["t"]) => `${fileSafe(t("tut.looks.file"))}.svg`;
 const BACKGROUND_DIALOG = ".opc-background-modal";
 
+/** The colors are in the same panel: the step waits until the user is done with them. */
+const effectsOpen = () => !!activeDocument.querySelector(".opc-picker .opc-effect-colors");
+
 const looks: TutorialDefinition = {
 	id: "looks",
-	icon: "sparkles",
+	icon: "blend",
 	title: "tut.looks.title",
 	summary: "tut.looks.summary",
 	modules: ["effects", "board-background", "stickers"],
+	restoreSettings: [{ module: "effects", key: "colors" }],
 	files: (t) => [{ path: starName(t), content: PRACTICE_STAR }],
 	board: (t, folder) => ({
 		nodes: [
@@ -5179,12 +5185,21 @@ const looks: TutorialDefinition = {
 			focus: ["lk-a"],
 			target: ".opc-menu-effects",
 			enter: (rt) => rt.select(["lk-a"]),
-			check: (rt) => !!rt.extra("lk-a").effect,
+			check: (rt) => !!rt.extra("lk-a").effect && !effectsOpen(),
 			demo: async (rt) => {
 				await selectSlowly(rt, ["lk-a"]);
 				pressMenu(rt, "effects");
 				await rt.wait(900);
 				activeDocument.querySelector<HTMLElement>('.opc-picker [data-id="card:glow"]')?.click();
+				await rt.wait(700);
+				const input = activeDocument.querySelector<HTMLInputElement>(".opc-picker .opc-swatch input");
+				if (input) {
+					input.value = "#ff8c00";
+					input.dispatchEvent(new Event("input", { bubbles: true }));
+					input.dispatchEvent(new Event("change", { bubbles: true }));
+				}
+				await rt.wait(700);
+				closePicker();
 			},
 		},
 		{
@@ -5194,12 +5209,14 @@ const looks: TutorialDefinition = {
 			touch: "tut.looks.s2.touch",
 			target: ".opc-menu-effects",
 			enter: (rt) => rt.select(["lk-e"]),
-			check: (rt) => !!rt.edgeExtra("lk-e").flow,
+			check: (rt) => !!rt.edgeExtra("lk-e").flow && !effectsOpen(),
 			demo: async (rt) => {
 				await selectSlowly(rt, ["lk-e"]);
 				pressMenu(rt, "effects");
 				await rt.wait(900);
 				activeDocument.querySelector<HTMLElement>('.opc-picker [data-id="edge:dots"]')?.click();
+				await rt.wait(700);
+				closePicker();
 			},
 		},
 		{
@@ -5432,9 +5449,17 @@ const practiceLibrary = (t: TutorialRuntime["t"]) => {
 };
 const ICONS_CONTROL = "opc-icon-libraries-control";
 const iconsOpen = () => !!inPopover(".opc-icons-list");
-const showIcons = async (rt: TutorialRuntime) => {
+const iconsIn = (library: string) => `[data-library="${CSS.escape(library)}"] .opc-icons-item`;
+/** Opens the panel; waits for the practice library, which other large ones can hold up. */
+const showIcons = async (rt: TutorialRuntime, library = fileSafe(rt.t("tut.icons.library"))) => {
 	if (!iconsOpen()) controlButton(rt, ICONS_CONTROL)?.click();
-	for (let i = 0; i < 20 && !inPopover(".opc-icons-item img"); i++) await rt.wait(100);
+	for (let i = 0; i < 40 && !inPopover(iconsIn(library)); i++) await rt.wait(100);
+};
+/** Drags an icon to a place on the screen; a panel made so large that it covers the place gets a click instead. */
+const dropIcon = async (rt: TutorialRuntime, item: HTMLElement | null | undefined, to: { x: number; y: number }) => {
+	const r = inPopover(".opc-icons-list")?.closest(".opc-icons")?.getBoundingClientRect();
+	if (r && to.x > r.left - 10 && to.x < r.right + 10 && to.y > r.top - 10 && to.y < r.bottom + 10) item?.click();
+	else await handDrag(rt, item, to);
 };
 
 /** The names of icons when the renaming step began. */
@@ -5447,6 +5472,7 @@ const icons: TutorialDefinition = {
 	summary: "tut.icons.summary",
 	modules: ["icon-libraries"],
 	restoreSettings: [
+		{ module: "icon-libraries", key: "tab" },
 		{ module: "icon-libraries", key: "white" },
 		{ module: "icon-libraries", key: "names" },
 		{ module: "icon-libraries", key: "inFiles" },
@@ -5477,10 +5503,10 @@ const icons: TutorialDefinition = {
 				await showIcons(rt);
 				await rt.wait(600);
 				// The practice library's own icon, whatever else the user has.
-				const item = inPopover(`[data-library="${CSS.escape(fileSafe(rt.t("tut.icons.library")))}"] .opc-icons-item`);
+				const item = inPopover(iconsIn(fileSafe(rt.t("tut.icons.library"))));
 				item?.scrollIntoView({ block: "nearest" });
 				const at = rt.canvas.wrapperEl.getBoundingClientRect();
-				await handDrag(rt, item, { x: at.left + at.width / 2, y: at.top + at.height * 0.62 });
+				await dropIcon(rt, item, { x: at.left + at.width / 2, y: at.top + at.height * 0.62 });
 			},
 		},
 		{
@@ -5511,7 +5537,7 @@ const icons: TutorialDefinition = {
 			check: (rt) => JSON.stringify(rt.setting("icon-libraries", "names")) !== iconNames,
 			demo: async (rt) => {
 				await showIcons(rt);
-				const item = inPopover(`[data-library="${CSS.escape(fileSafe(rt.t("tut.icons.library")))}"] .opc-icons-item`);
+				const item = inPopover(iconsIn(fileSafe(rt.t("tut.icons.library"))));
 				item?.scrollIntoView({ block: "nearest" });
 				await rt.wait(600);
 				item?.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2 }));
@@ -5527,4 +5553,140 @@ const icons: TutorialDefinition = {
 	],
 };
 
-export const TUTORIALS: readonly TutorialDefinition[] = [basics, notes, shapes, edges, drawing, layers, present, presentLayers, mindmap, navigate, organize, markdown, select, blocks, vault, style, big, direction, pdf, pages, arrows, bars, images, file, columns, columnsDown, toc, autoHeaders, handwriting, paper, smartGroups, indent, fontSize, shortcuts, flowShapes, review, cardTools, comments, filterViews, looks, build, noteViews, icons];
+/** Three symbols of our own, in KiCad's format. */
+const practiceSymbols = (t: TutorialRuntime["t"]): string => {
+	const pin = (n: number, y: number, a: number, length: number) => `(pin passive line (at 0 ${y} ${a}) (length ${length}) (name "") (number "${n}"))`;
+	const line = (w: number, ...pts: [number, number][]) => `(polyline (pts ${pts.map(([x, y]) => `(xy ${x} ${y})`).join(" ")}) (stroke (width ${w})))`;
+	const symbol = (name: string, ref: string, body: string) =>
+		`(symbol ${JSON.stringify(name)} (pin_numbers (hide yes)) (property "Reference" "${ref}") (symbol "${ref}_0_1" ${body}) (symbol "${ref}_1_1" ${pin(1, 5.08, 270, 2.54)} ${pin(2, -5.08, 90, 2.54)}))`;
+	return `(kicad_symbol_lib (version 20231120) (generator "overpowered_canvas")
+${symbol(t("tut.circuits.battery"), "BT", `${line(0.254, [0, 2.54], [0, 0.762])} ${line(0.254, [-2.54, 0.762], [2.54, 0.762])} ${line(0.508, [-1.27, -0.762], [1.27, -0.762])} ${line(0.254, [0, -0.762], [0, -2.54])} ${line(0.254, [1.27, 2.032], [2.286, 2.032])} ${line(0.254, [1.778, 2.54], [1.778, 1.524])}`)}
+${symbol(t("tut.circuits.resistor"), "R", "(rectangle (start -1.016 2.54) (end 1.016 -2.54) (stroke (width 0.254)) (fill (type background)))")}
+${symbol(t("tut.circuits.lamp"), "LA", `(circle (center 0 0) (radius 2.54) (stroke (width 0.254)) (fill (type background))) ${line(0.254, [-1.778, 1.778], [1.778, -1.778])} ${line(0.254, [-1.778, -1.778], [1.778, 1.778])}`)})`;
+};
+const symbolFile = (name: string) => `${fileSafe(name)}.svg`;
+const circuitLibrary = (t: TutorialRuntime["t"]) => fileSafe(t("tut.circuits.library"));
+const symbolIn = (n: CanvasNodeData) => extraOf(n).symbol as OpcNode["symbol"];
+const placedSymbols = (data: CanvasFileData) => count(data, (n) => !!symbolIn(n));
+const wires = (data: CanvasFileData) => edgesOf(data).filter((e) => {
+	const pins = extraOf(e).pins as OpcEdge["pins"];
+	return !!pins?.from && !!pins.to;
+}).length;
+/** A place on the screen, from a pin of a symbol. */
+const pinOnScreen = (rt: TutorialRuntime, id: string, which: number) => {
+	const r = rt.node(id)?.nodeEl.querySelectorAll(".opc-symbol-pin")[which]?.getBoundingClientRect();
+	return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null;
+};
+
+const circuits: TutorialDefinition = {
+	id: "circuits",
+	icon: "circuit-board",
+	title: "tut.circuits.title",
+	summary: "tut.circuits.summary",
+	modules: ["icon-libraries", "circuits"],
+	restoreSettings: [
+		{ module: "icon-libraries", key: "tab" },
+		{ module: "icon-libraries", key: "noArrows" },
+		{ module: "icon-libraries", key: "openPins" },
+		{ module: "icon-libraries", key: "recent" },
+	],
+	files: (t) => (parseSymbols(practiceSymbols(t)) ?? []).map((icon) => ({ path: symbolFile(icon.name), content: drawSymbol(icon.symbol!).svg })),
+	board: (t, folder) => {
+		const [battery, resistor, lamp] = parseSymbols(practiceSymbols(t)) ?? [];
+		const place = (id: string, icon: typeof battery, x: number, y: number, label: string, value?: string): CanvasNodeData => {
+			const { width, height, pins } = drawSymbol(icon!.symbol!);
+			return { ...fileCard(id, `${folder}/${symbolFile(icon!.name)}`, x, y, width, height), [SCHEMA_KEY]: { sticker: true, symbol: { w: width, h: height, pins, lib: circuitLibrary(t), name: icon!.symbol!.name, label, ...(value ? { value } : {}) } } };
+		};
+		return { nodes: [title("ci-title", t("tut.circuits.board.title"), 0, -160, 640, 80), place("ci-bat", battery, 60, 80, "BT1", "9V"), place("ci-r", resistor, 280, 0, "R1"), place("ci-la", lamp, -160, 80, "LA1")],
+			edges: [{ id: "ci-w", fromNode: "ci-bat", fromSide: "bottom", toNode: "ci-r", toSide: "bottom", toEnd: "none", [SCHEMA_KEY]: { route: "orthogonal", pins: { from: "2", to: "2" } } }],
+		};
+	},
+	steps: [
+		{
+			title: "tut.circuits.s1.title",
+			body: "tut.circuits.s1.body",
+			task: "tut.circuits.s1.task",
+			touch: "tut.circuits.s1.touch",
+			target: (rt) => controlButton(rt, ICONS_CONTROL),
+			enter: (rt) => {
+				const ready = iconLibrariesHost.api?.practice(`${circuitLibrary(rt.t)}.kicad_sym`, practiceSymbols(rt.t));
+				rt.onEnd(() => void ready?.then((remove) => remove()));
+			},
+			check: (rt) => placedSymbols(rt.now()) > placedSymbols(rt.before),
+			demo: async (rt) => {
+				await showIcons(rt, circuitLibrary(rt.t));
+				await rt.wait(500);
+				const item = [...activeDocument.querySelectorAll<HTMLElement>(iconsIn(circuitLibrary(rt.t)))].at(-1);
+				item?.scrollIntoView({ block: "nearest" });
+				await rt.wait(300);
+				const r = rt.node("ci-r")?.nodeEl.getBoundingClientRect();
+				if (r) await dropIcon(rt, item, { x: r.right + r.height, y: r.top + r.height });
+				if (iconsOpen()) controlButton(rt, ICONS_CONTROL)?.click();
+			},
+		},
+		{
+			title: "tut.circuits.s2.title",
+			body: "tut.circuits.s2.body",
+			task: "tut.circuits.s2.task",
+			touch: "tut.circuits.s2.touch",
+			target: markCards("ci-bat", "ci-r"),
+			check: (rt) => wires(rt.now()) > wires(rt.before),
+			demo: async (rt) => {
+				const from = rt.node("ci-bat")?.nodeEl.querySelector<HTMLElement>(".opc-symbol-pin");
+				const to = pinOnScreen(rt, "ci-r", 0);
+				if (from && to) await handDrag(rt, from, to);
+			},
+		},
+		{
+			title: "tut.circuits.join.title",
+			body: "tut.circuits.join.body",
+			task: "tut.circuits.join.task",
+			touch: "tut.circuits.join.touch",
+			target: markCards("ci-la"),
+			check: (rt) => count(rt.now(), (n) => !!symbolIn(n)?.joint) > count(rt.before, (n) => !!symbolIn(n)?.joint),
+			demo: async (rt) => {
+				const from = rt.node("ci-la")?.nodeEl.querySelectorAll<HTMLElement>(".opc-symbol-pin")[1];
+				const wire = rt.canvas.edges.get("ci-w")?.path?.display;
+				const at = wire?.getPointAtLength(wire.getTotalLength() / 2);
+				const m = wire?.getScreenCTM();
+				if (from && at && m) await handDrag(rt, from, { x: at.x * m.a + m.e, y: at.y * m.d + m.f });
+			},
+		},
+		{
+			title: "tut.circuits.s3.title",
+			body: "tut.circuits.s3.body",
+			task: "tut.circuits.s3.task",
+			target: ".canvas-menu",
+			enter: (rt) => rt.select(["ci-r"]),
+			check: (rt) => rt.seen("symbol-turned"),
+			demo: (rt) => {
+				rt.select(["ci-r"]);
+				rt.command("circuits:turn");
+			},
+		},
+		{
+			title: "tut.circuits.s4.title",
+			body: "tut.circuits.s4.body",
+			task: "tut.circuits.s4.task",
+			target: ".canvas-menu",
+			enter: (rt) => rt.select(["ci-r"]),
+			check: (rt) => changedAny(rt, (n) => `${symbolIn(n)?.label} ${symbolIn(n)?.value}`),
+			demo: (rt) => {
+				const symbol = rt.extra("ci-r").symbol;
+				if (symbol) setExtra(rt, "ci-r", { symbol: { ...symbol, value: rt.t("tut.circuits.s4.example") } });
+			},
+		},
+		{
+			title: "tut.circuits.parts.title",
+			body: "tut.circuits.parts.body",
+			task: "tut.circuits.parts.task",
+			touch: "tut.circuits.parts.touch",
+			target: (rt) => controlButton(rt, ICONS_CONTROL),
+			check: (rt) => count(rt.now(), (n) => !!extraOf(n).partsList) > count(rt.before, (n) => !!extraOf(n).partsList),
+			demo: (rt) => void rt.command("circuits:parts"),
+		},
+		{ title: "tut.circuits.s5.title", body: "tut.circuits.s5.body" },
+	],
+};
+
+export const TUTORIALS: readonly TutorialDefinition[] = [basics, notes, shapes, edges, drawing, layers, present, presentLayers, mindmap, navigate, organize, markdown, select, blocks, vault, style, big, direction, pdf, pages, arrows, bars, images, file, columns, columnsDown, toc, autoHeaders, handwriting, paper, smartGroups, indent, fontSize, shortcuts, flowShapes, review, cardTools, comments, filterViews, looks, build, noteViews, icons, circuits];

@@ -131,10 +131,22 @@ interface OpcNode {
   comments?: { id: string; text: string; created: number; author?: string; done?: boolean;
     replies?: { id: string; text: string; created: number; author?: string }[] }[];  // created = Unix ms
   effect?: "glow" | "neon" | "shadow" | "glass" | "aurora" | "pulse";
+  effectColors?: { "1"?: string; … "5"?: string };  // "#rrggbb" of its parts; absent: its own colors
+  symbolColors?: { lines?, body?, names?, numbers?, label?: string };  // "#rrggbb", of a circuit symbol
   live?: "daily";                         // a note card that always shows today's daily note
   preview?: { title: string; description?: string; site?: string; image?: string };
                                           // link cards: shown instead of the live page; image = https address
   sticker?: boolean;                      // a picture without a card around it
+  partsList?: boolean;                    // the parts list of the board's circuit, updated in place
+  symbol?: {                              // a circuit symbol of a KiCad library (always a sticker too)
+    w: number; h: number;                 // the size its pins are measured in
+    pins: [id: string, x: number, y: number, side: "top" | "right" | "bottom" | "left"][];
+    lib: string; name: string; unit?: number; // its library file and name there, to draw it turned
+    turn?: 90 | 180 | 270; mirror?: boolean;  // mirrored first, then turned clockwise
+    label?: string; value?: string;       // written beside it: "R1", "10k"
+    nc?: string[];                        // pins meant to stay unconnected
+    joint?: boolean;                      // a dot where wires meet; its four pins are in one place
+  };
 }
 
 interface OpcEdge {
@@ -144,12 +156,14 @@ interface OpcEdge {
   waypoints?: [number, number][];         // absolute; override `route`
   labelT?: number;                        // 0–1 along the path
   floating?: { from?: boolean; to?: boolean };
+  pins?: { from?: string; to?: string };  // the pins of circuit symbols its ends are on (a wire)
   order?: number;                         // presentation order
   portalTarget?: { end: "from" | "to"; nodeId: string };
   styles?: Record<string, string>;
   auto?: boolean;                         // made by auto-edges from a frontmatter property
   bent?: boolean;                         // `route` was set by auto layout (no clear side); a later layout may clear it
   flow?: "dots" | "dashes";               // moving marks along the edge, in its direction
+  flowColors?: { "1"?: string };          // "#rrggbb"
 }
 
 interface Stroke {

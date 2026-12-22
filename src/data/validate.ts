@@ -36,6 +36,10 @@ import {
 	type Point,
 	type QuerySpec,
 	type StickyData,
+	type PartColors,
+	type SymbolColors,
+	type SymbolInfo,
+	type SymbolPin,
 	type Stroke,
 	type TocArrangement,
 	type PaperSpec,
@@ -246,7 +250,34 @@ const webAddress: Sanitizer<string> = (raw) => (typeof raw === "string" && /^htt
 const linkPreview = objectOf<LinkPreview>({ title: nonEmptyStr, description: nonEmptyStr, site: nonEmptyStr, image: webAddress }, { required: ["title"] });
 const savedView = objectOf<SavedView>({ id: nonEmptyStr, name: nonEmptyStr, x: finite, y: finite, zoom: finite, page: nonEmptyStr }, { required: ["id", "name", "x", "y", "zoom"] });
 const hexColor: Sanitizer<string> = (raw) => (typeof raw === "string" && /^#[0-9a-f]{6}$/i.test(raw) ? raw : undefined);
+const partColors = objectOf<PartColors>({ 1: hexColor, 2: hexColor, 3: hexColor, 4: hexColor, 5: hexColor });
 const background = objectOf<BoardBackground>({ color: hexColor, image: nonEmptyStr, fit: oneOf(BACKGROUND_FITS), opacity: unit });
+
+const symbolPin: Sanitizer<SymbolPin> = (raw) => {
+	if (!Array.isArray(raw) || raw.length !== 4) return undefined;
+	const id = nonEmptyStr(raw[0]);
+	const x = finite(raw[1]);
+	const y = finite(raw[2]);
+	const side = oneOf(EDGE_SIDES)(raw[3]);
+	return id !== undefined && x !== undefined && y !== undefined && side ? [id, x, y, side] : undefined;
+};
+const symbol = objectOf<SymbolInfo>(
+	{
+		w: inRange(1, 1e6),
+		h: inRange(1, 1e6),
+		pins: arrayOf(symbolPin),
+		lib: str,
+		name: str,
+		unit: inRange(1, 1000),
+		turn: (raw) => (raw === 90 || raw === 180 || raw === 270 ? raw : undefined),
+		mirror: bool,
+		label: nonEmptyStr,
+		value: nonEmptyStr,
+		nc: arrayOf(nonEmptyStr),
+		joint: bool,
+	},
+	{ required: ["w", "h", "pins", "lib", "name"] },
+);
 
 export const ROOT_SHAPE: Shape<OpcRoot> = {
 	v: (raw) => {
@@ -318,8 +349,12 @@ export const NODE_SHAPE: Shape<OpcNode> = {
 	smartGroup: nonEmptyStr,
 	comments: arrayOf(comment, { min: 1 }),
 	effect: oneOf(CARD_EFFECTS),
+	effectColors: partColors,
+	symbolColors: objectOf<SymbolColors>({ lines: hexColor, body: hexColor, names: hexColor, numbers: hexColor, label: hexColor }),
 	live: oneOf(["daily"] as const),
 	preview: linkPreview,
+	partsList: bool,
+	symbol,
 	sticker: bool,
 };
 
@@ -338,7 +373,9 @@ export const EDGE_SHAPE: Shape<OpcEdge> = {
 	styles: recordOf(str),
 	auto: bool,
 	bent: bool,
+	pins: objectOf<{ from?: string; to?: string }>({ from: nonEmptyStr, to: nonEmptyStr }),
 	flow: oneOf(EDGE_FLOWS),
+	flowColors: partColors,
 };
 
 export const readRoot: Sanitizer<OpcRoot> = objectOf(ROOT_SHAPE, { required: ["v"] });

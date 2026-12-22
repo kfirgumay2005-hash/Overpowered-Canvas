@@ -199,3 +199,37 @@ Choices made where the spec left room. Newest section first.
   unless the user turns on writing them there too. Then every library file in the vault with that drawing gets the
   name, and the name it had is remembered. A library is recognized by its drawings, so a renamed one still counts
   as known when it is imported again.
+
+## Circuits (KiCad symbols and wires)
+
+- **KiCad libraries are read by the icon libraries module**, in the same panel: a symbol is an icon that also has
+  pins. Files stay `.kicad_sym`, only without the white space that lines them up (a quarter to a half less).
+- **A symbol on the board is an SVG picture card, a wire is an ordinary edge** (`route: "orthogonal"`, no
+  arrowhead, `pins`). Without the plugin both are still there. The pins are copied into the card, so wires don't need
+  the library; only turning and mirroring do.
+- **Turning draws a new picture instead of rotating the card**: the text stays readable, and card and pins stay in
+  line with the canvas grid (1.27 mm = 20 units).
+- **Renaming a library changes only what the panel shows** (settings `titles`, by file): symbols on boards point to
+  their library by its file name. The white background is for Excalidraw icons only; circuit symbols never get it.
+- **Export writes every library into one `.opclib` file** (JSON: the library files as they are, the user's names for
+  libraries and icons). Importing it adds what is missing; names already given in this vault win.
+- **The file dialog lists only library files on computers.** Tablets don't know these types and would grey out all
+  files, so there it shows everything.
+- **A dot where wires meet is a card of its own** (a tiny picture with `symbol.joint`), and the wire it is on becomes two
+  edges: moving, undo, copying and saving work as for any card. It is taken away, and the halves joined, as soon as only
+  two wires are left. Wires that only cross are not connected.
+- **The parts list is a text card with a table** (`partsList`), updated when asked and never by itself; only the table in
+  it is replaced. Gates of one chip (same number) count once; ground and supply symbols and dots are left out.
+- **Pins that touch count as connected** when unconnected pins are marked, and pins the library calls "no connect" are
+  never marked.
+- **Favorites and recent icons are remembered by what is drawn**, like names, so they survive a new import.
+- **Library icons are drawn into the page (inline SVG), not shown as pictures.** Chromium leaves every `<img>` on the
+  board out for a frame when the layer is painted again, which a press on any card causes (also without the plugin):
+  symbols blinked. Measured by counting colored pixels per frame: about two of three clicks with pictures, none inline.
+- **Libraries from this computer are chosen from a list** (all of them are ~245 MB and would be synced). It reads
+  files outside the vault, so it is the one place besides saving that uses Node's `fs`, on computers only.
+- **Basic libraries are downloaded from KiCad's repository** (gitlab.com, release 9.0.6, the last with one file for
+  each library), only when the button is pressed.
+- **Not done**: electrical checks beyond unconnected pins, netlists, export to KiCad.
+- **Old `.lib` libraries (KiCad 5 and before) are converted when imported** and kept as `.kicad_sym`, so there is one
+  format to read and draw. The descriptions in the `.dcm` beside them are written into it, also when it is imported later on its own.
