@@ -6,7 +6,7 @@ import { en } from "../i18n/locales/en";
 import { renderTutorialList, type TutorialListHost } from "../tutorials/list";
 import { FolderPickModal, splitFolder, type MoveResult } from "./files-folder";
 import { matches, normalize, queryWords } from "./search";
-import { cleanFolderPath, type PluginSettings } from "./settings";
+import { cleanFolderPath, type NewsMode, type PluginSettings } from "./settings";
 import { logError } from "../core/log";
 
 export interface SettingsTabHost {
@@ -15,6 +15,8 @@ export interface SettingsTabHost {
 	t(): Translate;
 	saveSettings(): Promise<void>;
 	setLanguage(language: LanguageSetting): void;
+	/** Shows or hides what points out new tutorials (`settings.news` is already stored). */
+	refreshNews(): void;
 	/** Turns debug mode on or off (the setting is already stored in `settings`). */
 	setDebug(on: boolean): void;
 	/** The Shortcuts window: the one place for the plugin's keys. */
@@ -42,6 +44,8 @@ export class OpcSettingTab extends PluginSettingTab {
 	private query = "";
 	/** Filters the tutorial cards; returns how many are shown. */
 	private filterTutorials: ((query: string) => number) | null = null;
+	/** Draws the tutorial cards again (their marks changed). */
+	private redrawTutorials: () => void = () => {};
 	/** Collapsed group ids ("core", "nodes"…, "general"), remembered per vault. */
 	private readonly collapsed: Set<string>;
 
@@ -111,6 +115,25 @@ export class OpcSettingTab extends PluginSettingTab {
 								await host.saveSettings();
 								new Notice(host.t()("settings.language.reload"));
 								this.update();
+							}),
+					);
+				},
+			},
+			{
+				name: t("settings.news.name"),
+				desc: t("settings.news.desc"),
+				render: (s) => {
+					s.settingEl.setAttr("data-opc-search", searchText(t, ["settings.news.name", "settings.news.desc", "settings.news.simple"]));
+					addSimpleLine(s.descEl, t("settings.news.simple"));
+					s.addDropdown((d) =>
+						d
+							.addOptions({ dot: t("settings.news.dot"), notice: t("settings.news.notice"), off: t("settings.news.off") })
+							.setValue(host.settings.news)
+							.onChange(async (value) => {
+								host.settings.news = value as NewsMode;
+								await host.saveSettings();
+								host.refreshNews();
+								this.redrawTutorials();
 							}),
 					);
 				},
@@ -282,7 +305,12 @@ export class OpcSettingTab extends PluginSettingTab {
 		s.settingEl.addClass("opc-settings-tutorials-row");
 		s.nameEl.remove();
 		const list = s.settingEl.createDiv({ cls: "opc-tutorials-in-settings" });
-		this.filterTutorials = renderTutorialList(list, this.host.tutorials, () => (this.app as unknown as { setting?: { close(): void } }).setting?.close());
+		this.redrawTutorials = () => {
+			list.empty();
+			this.filterTutorials = renderTutorialList(list, this.host.tutorials, () => (this.app as unknown as { setting?: { close(): void } }).setting?.close());
+			this.filterTutorials(this.query);
+		};
+		this.redrawTutorials();
 	}
 
 	/** Search box and collapse / expand all, below the tutorials and above everything else. */

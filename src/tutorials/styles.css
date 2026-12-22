@@ -378,6 +378,26 @@ body.mod-rtl .opc-tutorial-arrow svg {
 	color: var(--color-green);
 	background: color-mix(in srgb, var(--color-green) 15%, transparent);
 }
+.opc-tutorials-card-badge.is-new {
+	color: var(--text-accent);
+	background: color-mix(in srgb, var(--interactive-accent) 15%, transparent);
+}
+/* Tutorials came with an update. */
+.opc-tutorials-control.has-news .canvas-control-item {
+	position: relative;
+}
+.opc-tutorials-control.has-news .canvas-control-item::after {
+	content: "";
+	position: absolute;
+	top: 3px;
+	inset-inline-end: 3px;
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: var(--color-red);
+	box-shadow: 0 0 0 2px var(--background-primary);
+	pointer-events: none;
+}
 .opc-tutorials-card-badge .svg-icon {
 	width: 12px;
 	height: 12px;

@@ -16,6 +16,10 @@ export interface TutorialListHost {
 	readonly catalog: readonly TutorialDefinition[];
 	t(): Translate;
 	isDone(id: string): boolean;
+	/** Came with an update and wasn't opened yet. */
+	isNew(id: string): boolean;
+	/** The user has the list in front of them. */
+	listOpened(): void;
 	/** Starts a tutorial (after the caller closed whatever showed the list). */
 	start(def: TutorialDefinition): void;
 	/** Ends the running tutorial, if any (its practice files are deleted). */
@@ -79,6 +83,7 @@ export function renderTutorialList(el: HTMLElement, host: TutorialListHost, befo
 			setIcon(badge.createSpan(), "check");
 			badge.createSpan({ text: t("tutorial.doneBadge") });
 		}
+		else if (host.isNew(def.id)) top.createSpan({ cls: "opc-tutorials-card-badge is-new", text: t("tutorial.newBadge") });
 		item.createDiv({ cls: "opc-tutorials-card-title", text: t(def.title) });
 		item.createDiv({ cls: "opc-tutorials-card-summary", text: t(def.summary) });
 		const foot = item.createDiv({ cls: "opc-tutorials-card-foot" });
@@ -113,6 +118,7 @@ export class TutorialListModal extends Modal {
 		this.modalEl.addClass("opc-tutorials-modal");
 		this.setTitle(t("tutorial.heading"));
 		this.contentEl.createDiv({ cls: "opc-tutorials-intro", text: t("tutorial.intro") });
+		this.host.listOpened();
 		renderTutorialList(this.contentEl, this.host, () => this.close(), true);
 	}
 

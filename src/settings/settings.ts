@@ -23,6 +23,10 @@ export function cleanFolderPath(raw: string): string | null {
 	return parts.join("/");
 }
 
+export const NEWS_MODES = ["dot", "notice", "off"] as const;
+/** "dot": a dot on the tutorials button and marks in the list; "notice": a message as well. */
+export type NewsMode = (typeof NEWS_MODES)[number];
+
 export interface ModuleState {
 	enabled: boolean;
 	settings: Record<string, unknown>;
@@ -39,7 +43,15 @@ export interface PluginSettings {
 	tutorials: {
 		/** Ids of the tutorials finished at least once. */
 		done: string[];
+		/** Ids of all the tutorials this vault has had; a tutorial not listed came with an update. */
+		known: string[];
+		/** Tutorials that came with an update and weren't opened yet. */
+		fresh: string[];
+		/** The list wasn't opened since the last ones came. */
+		unread: boolean;
 	};
+	/** How new tutorials are pointed out after an update. */
+	news: NewsMode;
 	/** Folder for the plugin's files (see DEFAULT_FILES_FOLDER). */
 	filesFolder: string;
 	/** Debug mode: on-screen messages about presses on page-navigation controls (core/debug.ts). */
@@ -49,10 +61,12 @@ export interface PluginSettings {
 }
 
 export function defaultSettings(): PluginSettings {
-	return { settingsVersion: SETTINGS_VERSION, language: "auto", modules: {}, coexistence: { acknowledged: [] }, tutorials: { done: [] }, filesFolder: DEFAULT_FILES_FOLDER, debug: false, shortcuts: {} };
+	return { settingsVersion: SETTINGS_VERSION, language: "auto", modules: {}, coexistence: { acknowledged: [] }, tutorials: { done: [], known: [], fresh: [], unread: false }, news: "dot", filesFolder: DEFAULT_FILES_FOLDER, debug: false, shortcuts: {} };
 }
 
 const LANGUAGES: readonly LanguageSetting[] = ["auto", "en", "zh", "ja", "hi", "ru"];
+
+const ids = (raw: unknown): string[] => (Array.isArray(raw) ? [...new Set(raw.filter((x): x is string => typeof x === "string"))] : []);
 
 export function sanitizeSettings(raw: unknown): PluginSettings {
 	const out = defaultSettings();
@@ -74,8 +88,11 @@ export function sanitizeSettings(raw: unknown): PluginSettings {
 	if (isPlainObject(raw.coexistence) && Array.isArray(raw.coexistence.acknowledged))
 		out.coexistence.acknowledged = raw.coexistence.acknowledged.filter((x): x is string => typeof x === "string");
 
-	if (isPlainObject(raw.tutorials) && Array.isArray(raw.tutorials.done))
-		out.tutorials.done = [...new Set(raw.tutorials.done.filter((x): x is string => typeof x === "string"))];
+	if (isPlainObject(raw.tutorials)) {
+		const { done, known, fresh, unread } = raw.tutorials;
+		out.tutorials = { done: ids(done), known: ids(known), fresh: ids(fresh), unread: unread === true };
+	}
+	if ((NEWS_MODES as readonly unknown[]).includes(raw.news)) out.news = raw.news as NewsMode;
 
 	// Before it was global, the folder was a setting of Canvas ⇄ Markdown.
 	const legacy = out.modules["canvas-markdown"]?.settings.dataFolder;

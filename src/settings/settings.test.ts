@@ -5,6 +5,8 @@ describe("sanitizeSettings", () => {
 	it("keeps the finished tutorials, without duplicates or junk", () => {
 		expect(sanitizeSettings({ tutorials: { done: ["basics", "layers", "basics", 3, null] } }).tutorials.done).toEqual(["basics", "layers"]);
 		expect(sanitizeSettings({ tutorials: { done: "basics" } }).tutorials.done).toEqual([]);
+		expect(sanitizeSettings({ news: "loud" }).news).toBe("dot");
+		expect(sanitizeSettings({ news: "off", tutorials: { fresh: ["icons", 1], unread: true } })).toMatchObject({ news: "off", tutorials: { fresh: ["icons"], unread: true } });
 		// The old tour's saved step is dropped.
 		expect(sanitizeSettings({ tour: { step: 4 } })).not.toHaveProperty("tour");
 	});

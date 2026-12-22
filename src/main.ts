@@ -21,6 +21,7 @@ import { sanitizeSettings, type PluginSettings } from "./settings/settings";
 import { TUTORIALS } from "./tutorials/catalog";
 import { TutorialListModal, type TutorialListHost } from "./tutorials/list";
 import { TutorialRunner } from "./tutorials/runner";
+import { noteNewTutorials } from "./tutorials/news";
 import { logError } from "./core/log";
 import { fitMenu } from "./ui/menu-fit";
 import { configureDebug } from "./core/debug";
@@ -38,11 +39,14 @@ export default class OverpoweredCanvasPlugin extends Plugin {
 	hooks!: CanvasHooks;
 	private translate!: Translate;
 	private readOnlyWarned = new WeakSet<CanvasLike>();
+	/** Shows or hides the dot on every tutorials button. */
+	private refreshNews: () => void = () => {};
 	/** Keys of the canvas shortcuts (the Shortcuts window edits them). */
 	shortcuts!: ShortcutStore;
 
 	override async onload(): Promise<void> {
-		this.settings = sanitizeSettings(await this.loadData());
+		const stored: unknown = await this.loadData();
+		this.settings = sanitizeSettings(stored);
 		this.setLanguage(this.settings.language);
 		const releaseEmbeds = holdEarlyEmbeds(this.app, this.patcher);
 		this.register(releaseEmbeds);
@@ -107,7 +111,7 @@ export default class OverpoweredCanvasPlugin extends Plugin {
 			),
 		);
 
-		const tutorials = this.setupTutorials(tracker, data, history, hooks);
+		const tutorials = this.setupTutorials(tracker, data, history, hooks, !stored);
 		this.addSettingTab(
 			new OpcSettingTab(this.app, this, {
 				settings: this.settings,
@@ -115,6 +119,7 @@ export default class OverpoweredCanvasPlugin extends Plugin {
 				t: () => this.translate,
 				saveSettings: () => this.saveSettings(),
 				setLanguage: (language) => this.setLanguage(language),
+				refreshNews: () => this.refreshNews(),
 				setDebug: (on) => configureDebug(on, this.translate),
 				openShortcuts: () => this.openShortcuts(),
 				tutorials,
@@ -148,7 +153,10 @@ export default class OverpoweredCanvasPlugin extends Plugin {
 	 * Tutorials: each opens a temporary practice board with a coach panel. Listed at the top of
 	 * the settings and in a modal from the ribbon, a command and every canvas' side controls.
 	 */
-	private setupTutorials(tracker: CanvasTracker, data: CanvasDataApi, history: ReturnType<typeof createHistoryApi>, hooks: CanvasHooks): TutorialListHost {
+	private setupTutorials(tracker: CanvasTracker, data: CanvasDataApi, history: ReturnType<typeof createHistoryApi>, hooks: CanvasHooks, firstRun: boolean): TutorialListHost {
+		const added = noteNewTutorials(this.settings.tutorials, TUTORIALS.map((d) => d.id), firstRun);
+		if (added) void this.saveSettings();
+		const buttons = new Set<{ group: HTMLElement; item: HTMLElement }>();
 		let open = () => {};
 		const runner = new TutorialRunner({
 			app: this.app,
@@ -163,8 +171,11 @@ export default class OverpoweredCanvasPlugin extends Plugin {
 			filesFolder: () => this.settings.filesFolder,
 			openList: () => open(),
 			markDone: (id) => {
-				if (this.settings.tutorials.done.includes(id)) return;
-				this.settings.tutorials.done.push(id);
+				const state = this.settings.tutorials;
+				if (state.done.includes(id)) return;
+				state.done.push(id);
+				state.fresh = state.fresh.filter((x) => x !== id);
+				this.refreshNews();
 				void this.saveSettings();
 			},
 		});
@@ -174,23 +185,57 @@ export default class OverpoweredCanvasPlugin extends Plugin {
 			catalog: TUTORIALS,
 			t: () => this.translate,
 			isDone: (id) => this.settings.tutorials.done.includes(id),
-			start: (def) => void runner.start(def),
+			isNew: (id) => this.settings.news !== "off" && this.settings.tutorials.fresh.includes(id),
+			listOpened: () => {
+				if (!this.settings.tutorials.unread) return;
+				this.settings.tutorials.unread = false;
+				this.refreshNews();
+				void this.saveSettings();
+			},
+			start: (def) => {
+				const state = this.settings.tutorials;
+				if (state.fresh.includes(def.id)) {
+					state.fresh = state.fresh.filter((id) => id !== def.id);
+					this.refreshNews();
+					void this.saveSettings();
+				}
+				void runner.start(def);
+			},
 			stop: () => runner.stop(),
 		};
 		open = () => new TutorialListModal(this.app, list).open();
 		this.register(() => void runner.stop());
 		this.app.workspace.onLayoutReady(() => void runner.cleanUp());
+		const showNews = ({ group, item }: { group: HTMLElement; item: HTMLElement }) => {
+			const { fresh, unread } = this.settings.tutorials;
+			const on = this.settings.news !== "off" && unread && fresh.length > 0;
+			group.toggleClass("has-news", on);
+			const label = this.translate(on ? "tutorial.openNew" : "tutorial.open");
+			item.setAttribute("aria-label", label);
+			setTooltip(item, label, { placement: "left" });
+		};
+		this.refreshNews = () => buttons.forEach(showNews);
+		if (added?.length && this.settings.news === "notice") {
+			this.app.workspace.onLayoutReady(() => {
+				const names = TUTORIALS.filter((d) => added.includes(d.id)).map((d) => this.translate(d.title)).join(", ");
+				new Notice(this.translate("tutorial.news", { names }), 15_000).containerEl.addEventListener("click", () => open());
+			});
+		}
 		this.addCommand({ id: "tutorials", name: this.translate("tutorial.open"), icon: "graduation-cap", callback: open });
 		this.register(
 			tracker.subscribe((canvas) => {
 				const group = canvas.wrapperEl.querySelector(".canvas-controls")?.createDiv({ cls: "canvas-control-group mod-raised opc-tutorials-control" });
-				const item = group?.createDiv({ cls: "canvas-control-item", attr: { "aria-label": this.translate("tutorial.open") } });
-				if (item) {
-					setIcon(item, "graduation-cap");
-					setTooltip(item, this.translate("tutorial.open"), { placement: "left" });
-					item.addEventListener("click", open);
-				}
-				return () => group?.remove();
+				if (!group) return () => {};
+				const item = group.createDiv({ cls: "canvas-control-item" });
+				setIcon(item, "graduation-cap");
+				item.addEventListener("click", () => open());
+				const button = { group, item };
+				buttons.add(button);
+				showNews(button);
+				return () => {
+					buttons.delete(button);
+					group.remove();
+				};
 			}),
 		);
 		return list;
@@ -201,6 +246,8 @@ export default class OverpoweredCanvasPlugin extends Plugin {
 		const next = sanitizeSettings(await this.loadData());
 		// Mutate in place: the module manager and settings tab hold this object.
 		Object.assign(this.settings, next);
+		noteNewTutorials(this.settings.tutorials, TUTORIALS.map((d) => d.id), false);
+		this.refreshNews();
 		this.setLanguage(this.settings.language);
 		this.shortcuts.notify();
 		await this.modules.reconcile();

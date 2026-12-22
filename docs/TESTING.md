@@ -787,3 +787,11 @@ Automated runtime checks of every item below were run in an isolated Obsidian 1.
    and remembers the choice. While writing in a card it isn't there: the emoji goes in at the cursor.
 2. **Picture**: the emoji stands on the board without a card; several in a row line up. One undo step each.
    A skin tone, a flag and a joined emoji (a family) come out whole. iPad: the pictures are drawn there too.
+
+## News after an update
+
+1. In `data.json` take one id out of `tutorials.known` and restart: a dot on the graduation cap, **New** on that
+   card in the list. Opening the list takes the dot away; starting the tutorial takes the mark away. Each only once.
+2. **News after an update** (settings, under Interface language): *message too* also shows a message at the next
+   update, a tap on it opens the list; *Off* hides the dot and the marks at once. A new installation has no news.
+3. The shortcuts button on the side bar shows a keyboard; with the plugin off, Obsidian's question mark is back.
