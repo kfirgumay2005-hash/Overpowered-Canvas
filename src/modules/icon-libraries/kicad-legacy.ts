@@ -2,6 +2,7 @@
  * Symbol libraries of KiCad 5 and before (.lib) → the format of today (.kicad_sym), which is what is
  * kept in the vault. Pure, unit-tested.
  */
+import { readLists } from "./kicad";
 
 const words = (line: string): string[] => line.match(/"(?:[^"\\]|\\.)*"|\S+/g) ?? [];
 const plain = (word = ""): string => (word.startsWith('"') ? word.slice(1, -1).replace(/\\(.)/g, "$1") : word);
@@ -114,3 +115,45 @@ export function fromLegacy(text: string): string | null {
 
 /** The descriptions that come beside an old library: nothing in them to draw. */
 export const isLegacyDocs = (text: string): boolean => /^\uFEFF?\s*EESchema-DOCLIB\b/i.test(text);
+
+export interface SymbolDocs {
+	about: string;
+	keywords: string;
+}
+
+/** The descriptions of a .dcm file, by symbol name; null when it isn't one. */
+export function readDocs(text: string): Map<string, SymbolDocs> | null {
+	if (!isLegacyDocs(text)) return null;
+	const docs = new Map<string, SymbolDocs>();
+	let now: SymbolDocs | null = null;
+	for (const line of text.split(/\r?\n/)) {
+		const m = /^(\$CMP|\$ENDCMP|D|K)\b\s*(.*?)\s*$/.exec(line);
+		if (m?.[1] === "$CMP") docs.set(m[2]!.replace(/^~/, ""), (now = { about: "", keywords: "" }));
+		else if (m?.[1] === "$ENDCMP") now = null;
+		else if (now && m?.[1] === "D") now.about = m[2]!;
+		else if (now && m?.[1] === "K") now.keywords = m[2]!;
+	}
+	return docs;
+}
+
+/** A .kicad_sym file with descriptions for the symbols that have none of their own. */
+export function addDocs(text: string, docs: ReadonlyMap<string, SymbolDocs>): string {
+	const lib = readLists(text)?.[0];
+	if (!Array.isArray(lib)) return text;
+	const wanted = new Map<string, string>();
+	for (const s of lib) {
+		if (!Array.isArray(s) || s[0] !== "symbol" || typeof s[1] !== "string") continue;
+		const doc = docs.get(s[1]);
+		if (!doc) continue;
+		const has = (name: string) => s.some((p) => Array.isArray(p) && p[0] === "property" && p[1] === name);
+		const property = (name: string, value: string) => (value && !has(name) ? ` (property "${name}" ${quote(value)} (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))` : "");
+		const added = property("ki_keywords", doc.keywords) + property("Description", doc.about);
+		if (added) wanted.set(s[1], added);
+	}
+	// The parts of a symbol have names of their own ("R_1_1"), so each of these is found once.
+	return text.replace(/\(\s*symbol\s+("(?:[^"\\]|\\.)*")(\s*\(extends\s+"(?:[^"\\]|\\.)*"\s*\))?/g, (head, name: string) => {
+		const added = wanted.get(plain(name));
+		wanted.delete(plain(name));
+		return added ? head + added : head;
+	});
+}

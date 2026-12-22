@@ -46,7 +46,7 @@ export function routeEdge(edge: CanvasEdgeLike, extra: Readonly<OpcEdge>, defaul
 		points = [a, b];
 	} else if (route === "orthogonal") {
 		// Wires have square corners, like in any circuit diagram.
-		points = from || to ? wireRoute(a, sideA, b, sideB, [fromBox, toBox]) : orthogonalRoute(a, sideA, b, sideB, [fromBox, toBox]);
+		points = from || to ? wireRoute(a, sideA, b, sideB, [...(from?.free ? [] : [fromBox]), ...(to?.free ? [] : [toBox])], 20, { a: from?.free, b: to?.free }) : orthogonalRoute(a, sideA, b, sideB, [fromBox, toBox]);
 		r = from || to ? 0 : radius;
 	} else if (route === "astar") {
 		points = astarRoute(a, sideA, b, sideB, obstaclesFor(edge.canvas, fromBox, toBox)) ?? orthogonalRoute(a, sideA, b, sideB, [fromBox, toBox]);

@@ -367,12 +367,13 @@ export function arrowAngle(tip: P, from: P): number {
 /**
  * A wire between two pins: leaves each one straight ahead, goes round the symbols, and turns as little
  * as it can. The shortest way over the few lines that matter: through the pins, a step out from them,
- * halfway between them and beside the boxes.
+ * halfway between them and beside the boxes. A `free` end (a dot where wires meet) has a side it would
+ * rather use, but takes another one when that saves a detour.
  */
-export function wireRoute(a: P, sideA: EdgeSide, b: P, sideB: EdgeSide, boxes: Box[] = [], step = 20): P[] {
+export function wireRoute(a: P, sideA: EdgeSide, b: P, sideB: EdgeSide, boxes: Box[] = [], step = 20, free: { a?: boolean; b?: boolean } = {}): P[] {
 	const DIRS: P[] = [NORMALS.right, NORMALS.bottom, NORMALS.left, NORMALS.top];
 	const lines = (of: (p: P) => number, edges: number[]) =>
-		[...new Set([of(a), of(b), of(add(a, NORMALS[sideA], step)), of(add(b, NORMALS[sideB], step)), Math.round((of(a) + of(b)) / 2 / step) * step, ...edges])].sort((x, y) => x - y);
+		[...new Set([of(a), of(b), of(add(a, NORMALS[sideA], step)), of(add(b, NORMALS[sideB], step)), ...(free.a ? [of(a) - step, of(a) + step] : []), ...(free.b ? [of(b) - step, of(b) + step] : []), Math.round((of(a) + of(b)) / 2 / step) * step, ...edges])].sort((x, y) => x - y);
 	const xs = lines((p) => p.x, boxes.flatMap((r) => [r.minX - step, r.maxX + step]));
 	const ys = lines((p) => p.y, boxes.flatMap((r) => [r.minY - step, r.maxY + step]));
 	/** How much of a segment is in a box or along its edge, where the other pins are. */
@@ -392,24 +393,39 @@ export function wireRoute(a: P, sideA: EdgeSide, b: P, sideB: EdgeSide, boxes: B
 	const first = DIRS.indexOf(NORMALS[sideA]);
 	const last = (DIRS.indexOf(NORMALS[sideB]) + 2) % 4;
 	// A state is a crossing of two lines and the direction the wire came in.
-	const cost = new Map<number, number>([[start * 4 + first, 0]]);
+	const cost = new Map<number, number>();
 	const came = new Map<number, number>();
 	const heap = new Heap<number>();
-	heap.push(0, start * 4 + first);
+	const other = step * 3;
+	const starts = new Set<number>();
+	for (let d = 0; d < 4; d++) {
+		if (d !== first && !free.a) continue;
+		const s = start * 4 + d;
+		starts.add(s);
+		cost.set(s, d === first ? 0 : other);
+		heap.push(cost.get(s)!, s);
+	}
+	/** Reached, whichever side it came to. */
+	const END = -1;
 	const done = new Set<number>();
 	for (let s = heap.pop(); s !== undefined; s = heap.pop()) {
 		if (done.has(s)) continue;
 		done.add(s);
 		const i = s >> 2;
 		const dir = s & 3;
-		if (i === goal && dir === last) {
+		if (free.b && i === goal && dir !== last && !starts.has(s) && cost.get(s)! + other < (cost.get(END) ?? Infinity)) {
+			cost.set(END, cost.get(s)! + other);
+			came.set(END, s);
+			heap.push(cost.get(END)!, END);
+		}
+		if (s === END || (i === goal && dir === last && !starts.has(s))) {
 			const points: P[] = [];
-			for (let k: number | undefined = s; k !== undefined; k = came.get(k)) points.unshift(at(k >> 2));
+			for (let k: number | undefined = s === END ? came.get(END) : s; k !== undefined; k = came.get(k)) points.unshift(at(k >> 2));
 			return simplify(points);
 		}
 		const p = at(i);
 		for (let d = 0; d < 4; d++) {
-			if (d === (dir + 2) % 4 || (i === start && s === start * 4 + first && d !== first)) continue;
+			if (d === (dir + 2) % 4 || (starts.has(s) && d !== dir)) continue;
 			const x = (i % w) + DIRS[d]!.x;
 			const y = Math.floor(i / w) + DIRS[d]!.y;
 			if (x < 0 || y < 0 || x >= w || y >= ys.length) continue;

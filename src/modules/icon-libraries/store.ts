@@ -3,7 +3,7 @@ import { normalizePath, TFile, TFolder, type App } from "obsidian";
 import { logError } from "../../core/log";
 import { ensureFolder } from "../../settings/files-folder";
 import { iconKey, parseLibrary, renameInLibrary, toPicture, type LibraryIcon, type Picture } from "./excalidraw";
-import { fromLegacy } from "./kicad-legacy";
+import { addDocs, fromLegacy, type SymbolDocs } from "./kicad-legacy";
 import { drawSymbol, packSymbols, parseSymbols, type KicadSymbol } from "./kicad";
 
 export const LIBRARY_EXTENSION = "excalidrawlib";
@@ -148,6 +148,33 @@ export class LibraryStore {
 			if (!there) return { file: await vault.create(path, symbols ? packSymbols(text) : text), icons, known: false };
 			if (there instanceof TFile && this.drawings(parse(extension, await vault.cachedRead(there)) ?? []) === drawings) return { file: there, icons, known: true };
 		}
+	}
+
+	/** Adds descriptions to a library kept here. False: there is none of that name. */
+	async describe(fileName: string, docs: ReadonlyMap<string, SymbolDocs>): Promise<boolean> {
+		const file = this.app.vault.getAbstractFileByPath(`${this.folder}/${safeName(fileName.replace(/\.[^.]*$/, ""))}.${SYMBOLS_EXTENSION}`);
+		if (!(file instanceof TFile)) return false;
+		const text = await this.app.vault.read(file);
+		const next = addDocs(text, docs);
+		if (next !== text) await this.app.vault.modify(file, next);
+		return true;
+	}
+
+	private get jointPath(): string {
+		return `${this.folder}/Junction.svg`;
+	}
+	hasJoint(): boolean {
+		return !!this.app.vault.getAbstractFileByPath(this.jointPath);
+	}
+	async joint(): Promise<TFile> {
+		const there = this.app.vault.getAbstractFileByPath(this.jointPath);
+		if (there instanceof TFile) return there;
+		await ensureFolder(this.app, this.folder);
+		return this.app.vault.create(this.jointPath, '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40"><circle cx="20" cy="20" r="6" fill="#808080"/></svg>');
+	}
+	async removeJoint(): Promise<void> {
+		const there = this.app.vault.getAbstractFileByPath(this.jointPath);
+		if (there instanceof TFile) await this.app.fileManager.trashFile(there);
 	}
 
 	remove(library: Library): Promise<void> {

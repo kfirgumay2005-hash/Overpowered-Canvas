@@ -32,4 +32,12 @@ describe("wireRoute", () => {
 					expect({ left: q.x < x, right: q.x > x, top: q.y < y, bottom: q.y > y }[sb]).toBe(true);
 				}
 	});
+	it("comes to a dot from the side it is meant to, unless that is a detour", () => {
+		const dot = { x: 200, y: 0 };
+		expect(path({ x: 0, y: 0 }, "right", dot, "left", [], 20, { b: true })).toBe("0,0 200,0");
+		expect(path({ x: 200, y: 200 }, "top", dot, "bottom", [], 20, { b: true })).toBe("200,200 200,0");
+		// Moved to the other side of it.
+		expect(path({ x: 400, y: 0 }, "left", dot, "left", [], 20, { b: true })).toBe("400,0 200,0");
+		expect(path(dot, "left", { x: 400, y: 0 }, "left", [], 20, { a: true })).toBe("200,0 400,0");
+	});
 });

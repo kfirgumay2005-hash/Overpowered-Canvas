@@ -18,6 +18,9 @@ export interface LibraryIcon {
 	elements: Raw[];
 	/** A symbol of a KiCad library: it has pins, and is drawn by kicad.ts. */
 	symbol?: KicadSymbol;
+	/** What the library says it is, and more words to find it by. */
+	about?: string;
+	tags?: string;
 }
 
 export interface Picture {

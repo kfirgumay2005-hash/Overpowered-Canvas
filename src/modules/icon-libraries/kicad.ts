@@ -48,6 +48,8 @@ interface Pin {
 	style: string;
 	name: string;
 	hidden: boolean;
+	/** Meant to stay unconnected. (Left out otherwise: names given to icons go by what is drawn.) */
+	nc?: true;
 }
 
 /** Canvas units per millimetre. */
@@ -162,6 +164,7 @@ function pinOf(list: S[]): Pin {
 		style: word(list, 2),
 		name: name === "~" ? "" : name.slice(0, 200),
 		hidden: hides(list),
+		...(word(list) === "no_connect" ? { nc: true as const } : {}),
 	};
 }
 
@@ -187,6 +190,9 @@ export function parseSymbols(text: string): LibraryIcon[] | null {
 		const names = child(from, "pin_names");
 		const reference = [...lists(own, "property"), ...lists(from, "property")].find((p) => word(p) === "Reference");
 		const power = !!child(from, "power");
+		const says = (name: string) => word([...lists(own, "property"), ...lists(from, "property")].find((p) => word(p) === name && word(p, 2)), 2).trim().slice(0, 500);
+		const about = says("Description");
+		const tags = says("ki_keywords");
 		const base = {
 			name,
 			ref: word(reference, 2).replace(/[^\p{L}]/gu, "").slice(0, 10),
@@ -201,7 +207,7 @@ export function parseSymbols(text: string): LibraryIcon[] | null {
 			const pins = uniquePins(lists(mine, "pin").slice(0, MAX_ITEMS).map(pinOf), power);
 			if (!shapes.length && !pins.length) return null;
 			const symbol: KicadSymbol = { ...base, unit: units > 1 ? i + 1 : 0, shapes, pins };
-			return { name: iconName(units > 1 ? `${name} ${letter(i + 1)}` : name), elements: [symbol as unknown as Record<string, unknown>], symbol };
+			return { name: iconName(units > 1 ? `${name} ${letter(i + 1)}` : name), elements: [symbol as unknown as Record<string, unknown>], symbol, ...(about ? { about } : {}), ...(tags ? { tags } : {}) };
 		}).filter((x): x is LibraryIcon => !!x);
 	});
 }

@@ -7,11 +7,12 @@ import { closePicker, showPopover } from "../../ui/picker";
 import { makeResizable, type PanelSize } from "../../ui/resizable";
 import { canvasCommand, isImageCard, mutate, randomId, sideButton } from "../shared";
 import { saveFile } from "../../ui/save-file";
+import { circuitsHost } from "../circuits/api";
 import { iconLibrariesHost } from "./api";
 import { BUNDLE_EXTENSION, readBundle, writeBundle, type Bundle } from "./bundle";
 import { iconName, type LibraryIcon } from "./excalidraw";
 import { drawSymbol, type Drawn, type KicadSymbol } from "./kicad";
-import { isLegacyDocs } from "./kicad-legacy";
+import { readDocs, type SymbolDocs } from "./kicad-legacy";
 import { LIBRARY_EXTENSION, LibraryStore, SYMBOLS_EXTENSION, type Library } from "./store";
 
 const CONTROL = "opc-icon-libraries-control";
@@ -30,8 +31,12 @@ const LIBRARIES_URL = "https://libraries.excalidraw.com/";
 /** KiCad's own libraries, one download each. */
 const SYMBOLS_URL = "https://kicad.github.io/symbols/";
 
+/** How many icons used last are listed in each tab, and how many are remembered in all. */
+const RECENT = 12;
+const RECENT_KEPT = 60;
+
 /** What can be imported; .lib is KiCad's format up to version 5. */
-const IMPORTS = [LIBRARY_EXTENSION, SYMBOLS_EXTENSION, "lib", BUNDLE_EXTENSION];
+const IMPORTS = [LIBRARY_EXTENSION, SYMBOLS_EXTENSION, "lib", "dcm", BUNDLE_EXTENSION];
 
 /** The layer with the resize handles and the four circles arrows are pulled from, shared by all cards. */
 interface InteractionLayer {
@@ -58,6 +63,11 @@ interface IconLibrariesSettings {
 	white: boolean;
 	/** No arrow circles around KiCad symbols: their pins are what connects. */
 	noArrows: boolean;
+	/** Pins with nothing connected stand out on the boards. */
+	openPins: boolean;
+	/** Icons marked with a star, and the ones placed last (newest first), by key. */
+	favorites: string[];
+	recent: string[];
 	/** The user's own names for icons, by the icon's key. */
 	names: Record<string, string>;
 	/** Write those names into the library files too, for Excalidraw. */
@@ -69,6 +79,8 @@ interface IconLibrariesSettings {
 const texts = (raw: unknown, empty: boolean): Record<string, string> =>
 	typeof raw === "object" && raw !== null ? Object.fromEntries(Object.entries(raw).filter((e): e is [string, string] => typeof e[1] === "string" && (empty || !!e[1]))) : {};
 
+const keys = (raw: unknown): string[] => (Array.isArray(raw) ? [...new Set(raw.filter((k): k is string => typeof k === "string" && !!k))] : []);
+
 const infoOf = (lib: string, symbol: KicadSymbol, drawn: Drawn, more: Partial<SymbolInfo>): SymbolInfo => ({
 	w: drawn.width,
 	h: drawn.height,
@@ -76,6 +88,7 @@ const infoOf = (lib: string, symbol: KicadSymbol, drawn: Drawn, more: Partial<Sy
 	lib,
 	name: symbol.name,
 	...(symbol.unit ? { unit: symbol.unit } : {}),
+	...(symbol.pins.some((p) => p.nc) ? { nc: symbol.pins.filter((p) => p.nc).map((p) => p.id) } : {}),
 	...more,
 });
 
@@ -86,12 +99,12 @@ export const iconLibrariesModule = defineModule<IconLibrariesSettings>({
 	description: "iconLibraries.desc",
 	group: "drawing",
 	defaultEnabled: true,
-	defaultSettings: { tab: "excalidraw", size: null, titles: {}, white: false, noArrows: false, names: {}, inFiles: false, originals: {} },
+	defaultSettings: { tab: "excalidraw", size: null, titles: {}, white: false, noArrows: false, openPins: false, favorites: [], recent: [], names: {}, inFiles: false, originals: {} },
 	sanitizeSettings: (raw) => {
 		const s = (raw ?? {}) as Partial<IconLibrariesSettings>;
 		const side = (n: unknown) => typeof n === "number" && Number.isFinite(n) && n > 0 && n < 1e5;
 		const size = s.size && side(s.size.width) && side(s.size.height) ? { width: s.size.width, height: s.size.height } : null;
-		return { tab: s.tab === "kicad" ? "kicad" : "excalidraw", size, titles: texts(s.titles, false), white: s.white === true, noArrows: s.noArrows === true, names: texts(s.names, false), inFiles: s.inFiles === true, originals: texts(s.originals, true) };
+		return { tab: s.tab === "kicad" ? "kicad" : "excalidraw", size, titles: texts(s.titles, false), white: s.white === true, noArrows: s.noArrows === true, openPins: s.openPins === true, favorites: keys(s.favorites), recent: keys(s.recent).slice(0, RECENT_KEPT), names: texts(s.names, false), inFiles: s.inFiles === true, originals: texts(s.originals, true) };
 	},
 	dependsOn: ["stickers"],
 
@@ -166,6 +179,9 @@ export const iconLibrariesModule = defineModule<IconLibrariesSettings>({
 				if (!node) return;
 				canvas.selectOnly(node);
 				ctx.events.emit("icon-added", canvas, node);
+				// Listed the next time the panel is drawn: now the icons would move away under the pointer.
+				const key = store.key(icon);
+				await ctx.updateSettings({ recent: [key, ...ctx.settings.recent.filter((k) => k !== key)].slice(0, RECENT_KEPT) });
 			} catch (error) {
 				logError("[overpowered-canvas] placing an icon failed", error);
 				new Notice(t("iconLibraries.placeFailed"));
@@ -224,12 +240,16 @@ export const iconLibrariesModule = defineModule<IconLibrariesSettings>({
 		};
 
 		const importFiles = async (files: readonly File[]) => {
+			/** Descriptions come in files of their own: added once the libraries are in. */
+			const docs: { name: string; docs: Map<string, SymbolDocs> }[] = [];
+			const base = (name: string) => name.replace(/\.[^.]*$/, "").toLowerCase();
+			const imported = new Map<string, string>();
 			for (const f of files) {
 				try {
 					const text = await f.text();
-					if (isLegacyDocs(text)) {
-						// Usually chosen together with its library; alone it needs a word.
-						if (files.length === 1) new Notice(t("iconLibraries.onlyDocs", { file: f.name }), 8000);
+					const about = readDocs(text);
+					if (about) {
+						docs.push({ name: f.name, docs: about });
 						continue;
 					}
 					const bundle = readBundle(text);
@@ -243,12 +263,24 @@ export const iconLibrariesModule = defineModule<IconLibrariesSettings>({
 						continue;
 					}
 					new Notice(t(added.known ? "iconLibraries.known" : "iconLibraries.imported", { name: ctx.settings.titles[added.file.name] || added.file.basename, count: added.icons }));
+					imported.set(base(f.name), added.file.name);
 					// The panel shows what was just added.
 					await ctx.updateSettings({ tab: kindOf(added.file) });
 					ctx.events.emit("icon-library-imported", added.file.path, added.icons);
 				} catch (error) {
 					logError("[overpowered-canvas] importing a library failed", error);
 					new Notice(t("iconLibraries.importFailed", { file: f.name }), 8000);
+				}
+			}
+			for (const { name, docs: about } of docs) {
+				try {
+					const library = imported.get(base(name));
+					const done = await store.describe(library ?? name, about);
+					if (!done) new Notice(t("iconLibraries.onlyDocs", { file: name }), 8000);
+					else if (!library) new Notice(t("iconLibraries.described", { file: name }));
+				} catch (error) {
+					logError("[overpowered-canvas] adding descriptions failed", error);
+					new Notice(t("iconLibraries.importFailed", { file: name }), 8000);
 				}
 			}
 			await writeNames();
@@ -387,6 +419,14 @@ export const iconLibrariesModule = defineModule<IconLibrariesSettings>({
 					const symbols = top.createEl("a", { cls: "opc-icons-get", href: SYMBOLS_URL, attr: { target: "_blank", rel: "noopener" } });
 					setIcon(symbols.createSpan(), "circuit-board");
 					symbols.createSpan({ text: t("iconLibraries.getSymbols") });
+					const parts = top.createEl("button", { cls: "opc-icons-import opc-icons-parts" });
+					setIcon(parts.createSpan(), "table");
+					parts.createSpan({ text: t("circuits.partsShort") });
+					setTooltip(parts, t("circuits.parts.desc"));
+					parts.addEventListener("click", () => {
+						closePicker();
+						circuitsHost.api?.listParts(canvas);
+					});
 					const white = el.createEl("label", { cls: "opc-icons-switch opc-icons-white" });
 					white.createSpan({ text: t("iconLibraries.white") });
 					new ToggleComponent(white).setValue(ctx.settings.white).onChange((on) => void ctx.updateSettings({ white: on }));
@@ -394,6 +434,10 @@ export const iconLibrariesModule = defineModule<IconLibrariesSettings>({
 					noArrows.createSpan({ text: t("iconLibraries.noArrows") });
 					setTooltip(noArrows, t("iconLibraries.noArrows.desc"));
 					new ToggleComponent(noArrows).setValue(ctx.settings.noArrows).onChange((on) => void ctx.updateSettings({ noArrows: on }));
+					const openPins = el.createEl("label", { cls: "opc-icons-switch opc-icons-open-pins" });
+					openPins.createSpan({ text: t("iconLibraries.openPins") });
+					setTooltip(openPins, t("iconLibraries.openPins.desc"));
+					new ToggleComponent(openPins).setValue(ctx.settings.openPins).onChange((on) => void ctx.updateSettings({ openPins: on }));
 					const inFiles = el.createEl("label", { cls: "opc-icons-switch opc-icons-in-files" });
 					inFiles.createSpan({ text: t("iconLibraries.inFiles") });
 					setTooltip(inFiles, t("iconLibraries.inFiles.desc"));
@@ -404,9 +448,12 @@ export const iconLibrariesModule = defineModule<IconLibrariesSettings>({
 						{ el: symbols, kind: "kicad" },
 						{ el: about, kind: "kicad" },
 						{ el: noArrows, kind: "kicad" },
+						// These two are about wires.
+						...(circuitsHost.api ? [parts, openPins].map((x) => ({ el: x, kind: "kicad" as const })) : []),
 						{ el: white, kind: "excalidraw" },
 						{ el: inFiles, kind: "excalidraw" },
 					];
+					if (!circuitsHost.api) for (const x of [parts, openPins]) x.hide();
 					const list = el.createDiv({ cls: "opc-icons-list" });
 					let turn = 0;
 					// Pictures are drawn when they come into view: a library can hold hundreds.
@@ -426,11 +473,30 @@ export const iconLibrariesModule = defineModule<IconLibrariesSettings>({
 
 					/** A line under the list to give an icon or a library another name; emptied, it gets its first name back. */
 					let stopNaming = () => {};
-					const askName = (of: { value: string; original: string; label: string; svg?: string }, keep: (name: string) => Promise<void>) => {
+					const askName = (of: { value: string; original: string; label: string; svg?: string; key?: string }, keep: (name: string) => Promise<void>) => {
 						stopNaming();
 						const row = el.createDiv({ cls: "opc-icons-rename" });
 						if (of.svg) row.createEl("img", { attr: { src: dataUrl(of.svg), alt: "" } });
 						const input = row.createEl("input", { type: "text", value: of.value, attr: { placeholder: of.original, "aria-label": of.label, maxlength: "80", dir: "auto", spellcheck: "false" } });
+						const { key: icon } = of;
+						if (icon) {
+							const star = row.createEl("button", { cls: "clickable-icon opc-icons-star" });
+							setIcon(star, "star");
+							const paint = () => {
+								const on = ctx.settings.favorites.includes(icon);
+								star.toggleClass("is-on", on);
+								star.setAttribute("aria-pressed", String(on));
+								setTooltip(star, t(on ? "iconLibraries.unstar" : "iconLibraries.star"));
+							};
+							paint();
+							star.addEventListener("click", () => {
+								const { favorites } = ctx.settings;
+								void ctx.updateSettings({ favorites: favorites.includes(icon) ? favorites.filter((k) => k !== icon) : [...favorites, icon] }).then(() => {
+									paint();
+									return draw();
+								});
+							});
+						}
 						const ok = row.createEl("button", { cls: "clickable-icon", attr: { "aria-label": t("iconLibraries.renameSave") } });
 						setIcon(ok, "check");
 						const save = () => {
@@ -458,7 +524,7 @@ export const iconLibrariesModule = defineModule<IconLibrariesSettings>({
 						input.select();
 					};
 					const rename = (icon: LibraryIcon, original: string) =>
-						askName({ value: named(icon, original), original, label: t("iconLibraries.rename"), svg: store.picture(icon).svg }, async (name) => {
+						askName({ value: named(icon, original), original, label: t("iconLibraries.rename"), svg: store.picture(icon).svg, key: store.key(icon) }, async (name) => {
 							const names = { ...ctx.settings.names };
 							if (name) names[store.key(icon)] = name;
 							else delete names[store.key(icon)];
@@ -482,13 +548,21 @@ export const iconLibrariesModule = defineModule<IconLibrariesSettings>({
 						seen.disconnect();
 						later.clear();
 						const query = search.value.trim().toLocaleLowerCase();
+						const words = query.split(/\s+/);
+						/** All words, in the name, the description or the keywords. */
+						const fits = (name: string, icon: LibraryIcon) => {
+							const text = `${name}\n${icon.about ?? ""}\n${icon.tags ?? ""}`.toLocaleLowerCase();
+							return words.every((word) => text.includes(word));
+						};
 						const found = all.map((library) => {
 							const name = titleOf(library);
 							const whole = name.toLocaleLowerCase().includes(query);
 							const icons = library.icons.map((icon, i) => {
 								const original = (ctx.settings.originals[store.key(icon)] ?? icon.name) || `${name} ${i + 1}`;
 								return { icon, original, name: named(icon, original) };
-							}).filter((x) => whole || x.name.toLocaleLowerCase().includes(query));
+							}).filter((x) => whole || fits(x.name, x.icon));
+							// What is called so comes before what only mentions it.
+							if (query && !whole) icons.sort((a, b) => Number(b.name.toLocaleLowerCase().includes(query)) - Number(a.name.toLocaleLowerCase().includes(query)));
 							return { library, name, icons, kind: kindOf(library.file) };
 						});
 						found.sort((a, b) => Number(b.library.own) - Number(a.library.own) || a.name.localeCompare(b.name, undefined, { numeric: true }));
@@ -506,21 +580,51 @@ export const iconLibrariesModule = defineModule<IconLibrariesSettings>({
 							list.createDiv({ cls: "opc-icons-none", text: t(kind === "kicad" ? "iconLibraries.noneSymbols" : "iconLibraries.none") });
 							return;
 						}
+						type Entry = { library: Library; icon: LibraryIcon; name: string; original: string };
+						/** A title that folds, with icons under it. */
+						const part = (id: string, title: string, count: number, entries: Entry[], attr: Record<string, string>) => {
+							const section = list.createDiv({ cls: "opc-icons-library", attr });
+							const head = section.createDiv({ cls: "opc-icons-head" });
+							const open = !!query || !folded.has(id);
+							const fold = head.createEl("button", { cls: "opc-icons-title", attr: { "aria-expanded": String(open) } });
+							setIcon(fold.createSpan(), open ? "chevron-down" : "chevron-right");
+							fold.createSpan({ cls: "opc-icons-name", text: title, attr: { dir: "auto" } });
+							fold.createSpan({ cls: "opc-icons-count", text: String(count) });
+							fold.addEventListener("click", () => {
+								if (!folded.delete(id)) folded.add(id);
+								void draw();
+							});
+							if (!open) return head;
+							const grid = section.createDiv({ cls: "opc-icons-grid" });
+							for (const { library, icon, name, original } of entries) {
+								const b = grid.createEl("button", { cls: "opc-icons-item clickable-icon", attr: { "aria-label": icon.about ? `${name}: ${icon.about}` : name } });
+								press(canvas, el, b, library, name, icon, () => rename(icon, original));
+								later.set(b, () => b.createEl("img", { attr: { src: dataUrl(store.picture(icon).svg), alt: name, draggable: "false" } }));
+								seen.observe(b);
+							}
+							return head;
+						};
+						if (!query) {
+							const { favorites, recent } = ctx.settings;
+							const wanted = new Set([...favorites, ...recent]);
+							const byKey = new Map<string, Entry>();
+							if (wanted.size)
+								for (const { library, icons } of mineHere)
+									for (const x of icons) {
+										const key = store.key(x.icon);
+										if (wanted.has(key) && !byKey.has(key)) byKey.set(key, { library, ...x });
+									}
+							const picked = (keys: string[]) => keys.flatMap((key) => byKey.get(key) ?? []);
+							const starred = picked(favorites);
+							const last = picked(recent).slice(0, RECENT);
+							if (starred.length) part(":favorites", t("iconLibraries.favorites"), starred.length, starred, { "data-part": "favorites" });
+							if (last.length) part(":recent", t("iconLibraries.recent"), last.length, last, { "data-part": "recent" });
+						}
 						let shown = 0;
 						for (const { library, name: title, icons } of mineHere) {
 							if (query && !icons.length) continue;
 							shown++;
-							const section = list.createDiv({ cls: "opc-icons-library", attr: { "data-library": library.file.basename } });
-							const head = section.createDiv({ cls: "opc-icons-head" });
-							const open = !!query || !folded.has(library.file.path);
-							const fold = head.createEl("button", { cls: "opc-icons-title", attr: { "aria-expanded": String(open) } });
-							setIcon(fold.createSpan(), open ? "chevron-down" : "chevron-right");
-							fold.createSpan({ cls: "opc-icons-name", text: title, attr: { dir: "auto" } });
-							fold.createSpan({ cls: "opc-icons-count", text: String(library.icons.length) });
-							fold.addEventListener("click", () => {
-								if (!folded.delete(library.file.path)) folded.add(library.file.path);
-								void draw();
-							});
+							const head = part(library.file.path, title, library.icons.length, icons.map((x) => ({ library, ...x })), { "data-library": library.file.basename });
 							const pencil = head.createEl("button", { cls: "clickable-icon opc-icons-retitle", attr: { "aria-label": t("iconLibraries.renameLibrary") } });
 							setIcon(pencil, "pencil");
 							setTooltip(pencil, t("iconLibraries.renameLibrary"));
@@ -536,14 +640,6 @@ export const iconLibrariesModule = defineModule<IconLibrariesSettings>({
 									remove.addClass("is-sure");
 									remove.setText(t("iconLibraries.removeSure"));
 								});
-							}
-							if (!open) continue;
-							const grid = section.createDiv({ cls: "opc-icons-grid" });
-							for (const { icon, name, original } of icons) {
-								const b = grid.createEl("button", { cls: "opc-icons-item clickable-icon", attr: { "aria-label": name } });
-								press(canvas, el, b, library, name, icon, () => rename(icon, original));
-								later.set(b, () => b.createEl("img", { attr: { src: dataUrl(store.picture(icon).svg), alt: name, draggable: "false" } }));
-								seen.observe(b);
 							}
 						}
 						if (!shown) list.createDiv({ cls: "opc-icons-none", text: t("iconLibraries.noMatch") });
@@ -575,16 +671,19 @@ export const iconLibrariesModule = defineModule<IconLibrariesSettings>({
 				const name = [title, mirror ? "mirrored" : "", turn || ""].filter(Boolean).join(" ");
 				return {
 					file: await store.fileOf(library, name, drawn.svg),
-					info: infoOf(from.lib, symbol, drawn, { ...(turn ? { turn } : {}), ...(mirror ? { mirror } : {}), ...(from.label ? { label: from.label } : {}) }),
+					info: infoOf(from.lib, symbol, drawn, { ...(turn ? { turn } : {}), ...(mirror ? { mirror } : {}), ...(from.label ? { label: from.label } : {}), ...(from.value ? { value: from.value } : {}) }),
 					origin: drawn.origin,
 					was: drawSymbol(symbol, from.turn, from.mirror).origin,
 				};
 			},
+			joint: () => store.joint(),
 			practice: async (name, text) => {
+				const hadJoint = store.hasJoint();
 				const added = await store.import(name, text);
 				if (added) await ctx.updateSettings({ tab: kindOf(added.file) });
 				await refresh?.();
 				return async () => {
+					if (!hadJoint) await store.removeJoint();
 					// One the user has of their own stays.
 					if (added && !added.known) await store.removeAll(added.file);
 				};
@@ -592,11 +691,18 @@ export const iconLibrariesModule = defineModule<IconLibrariesSettings>({
 		};
 		ctx.register(() => (iconLibrariesHost.api = null));
 		/** Marks the board and the layer of handles while it is around a symbol; the style sheet does the rest. */
-		const markArrows = (canvas: CanvasLike) => canvas.wrapperEl.toggleClass("opc-no-symbol-arrows", ctx.settings.noArrows);
-		const markLayer = (layer: InteractionLayer) => layer.interactionEl.toggleClass("opc-on-symbol", !!layer.target && !!ctx.data.node(layer.target).get().symbol);
+		const markBoard = (canvas: CanvasLike) => {
+			canvas.wrapperEl.toggleClass("opc-no-symbol-arrows", ctx.settings.noArrows);
+			canvas.wrapperEl.toggleClass("opc-show-open-pins", ctx.settings.openPins);
+		};
+		const markLayer = (layer: InteractionLayer) => {
+			const symbol = layer.target ? ctx.data.node(layer.target).get().symbol : undefined;
+			layer.interactionEl.toggleClass("opc-on-symbol", !!symbol);
+			layer.interactionEl.toggleClass("opc-on-joint", !!symbol?.joint);
+		};
 		const patchedLayers = new WeakSet<object>();
 		ctx.onCanvas((canvas) => {
-			markArrows(canvas);
+			markBoard(canvas);
 			const layer = layerOf(canvas);
 			const proto = layer && (Object.getPrototypeOf(layer) as InteractionLayer);
 			if (layer && proto) {
@@ -613,12 +719,12 @@ export const iconLibrariesModule = defineModule<IconLibrariesSettings>({
 				}
 			}
 			return () => {
-				canvas.wrapperEl.removeClass("opc-no-symbol-arrows");
-				layer?.interactionEl.removeClass("opc-on-symbol");
+				canvas.wrapperEl.removeClasses(["opc-no-symbol-arrows", "opc-show-open-pins"]);
+				layer?.interactionEl.removeClasses(["opc-on-symbol", "opc-on-joint"]);
 			};
 		});
 		ctx.onSettingsChange((next, prev) => {
-			if (next.noArrows !== prev.noArrows) for (const canvas of ctx.canvases()) markArrows(canvas);
+			if (next.noArrows !== prev.noArrows || next.openPins !== prev.openPins) for (const canvas of ctx.canvases()) markBoard(canvas);
 			if (next.white === prev.white) return;
 			for (const node of icons) {
 				if (node.canvas.nodes.get(node.id) === node) whiten(node);

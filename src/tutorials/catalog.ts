@@ -5571,15 +5571,19 @@ const circuits: TutorialDefinition = {
 	restoreSettings: [
 		{ module: "icon-libraries", key: "tab" },
 		{ module: "icon-libraries", key: "noArrows" },
+		{ module: "icon-libraries", key: "openPins" },
+		{ module: "icon-libraries", key: "recent" },
 	],
-	files: (t) => (parseSymbols(practiceSymbols(t)) ?? []).slice(0, 2).map((icon) => ({ path: symbolFile(icon.name), content: drawSymbol(icon.symbol!).svg })),
+	files: (t) => (parseSymbols(practiceSymbols(t)) ?? []).map((icon) => ({ path: symbolFile(icon.name), content: drawSymbol(icon.symbol!).svg })),
 	board: (t, folder) => {
-		const [battery, resistor] = parseSymbols(practiceSymbols(t)) ?? [];
-		const place = (id: string, icon: typeof battery, x: number, y: number, label: string): CanvasNodeData => {
+		const [battery, resistor, lamp] = parseSymbols(practiceSymbols(t)) ?? [];
+		const place = (id: string, icon: typeof battery, x: number, y: number, label: string, value?: string): CanvasNodeData => {
 			const { width, height, pins } = drawSymbol(icon!.symbol!);
-			return { ...fileCard(id, `${folder}/${symbolFile(icon!.name)}`, x, y, width, height), [SCHEMA_KEY]: { sticker: true, symbol: { w: width, h: height, pins, lib: circuitLibrary(t), name: icon!.symbol!.name, label } } };
+			return { ...fileCard(id, `${folder}/${symbolFile(icon!.name)}`, x, y, width, height), [SCHEMA_KEY]: { sticker: true, symbol: { w: width, h: height, pins, lib: circuitLibrary(t), name: icon!.symbol!.name, label, ...(value ? { value } : {}) } } };
 		};
-		return { nodes: [title("ci-title", t("tut.circuits.board.title"), 0, -160, 640, 80), place("ci-bat", battery, 60, 80, "BT1 9V"), place("ci-r", resistor, 280, 0, "R1")], edges: [] };
+		return { nodes: [title("ci-title", t("tut.circuits.board.title"), 0, -160, 640, 80), place("ci-bat", battery, 60, 80, "BT1", "9V"), place("ci-r", resistor, 280, 0, "R1"), place("ci-la", lamp, -160, 80, "LA1")],
+			edges: [{ id: "ci-w", fromNode: "ci-bat", fromSide: "bottom", toNode: "ci-r", toSide: "bottom", toEnd: "none", [SCHEMA_KEY]: { route: "orthogonal", pins: { from: "2", to: "2" } } }],
+		};
 	},
 	steps: [
 		{
@@ -5618,6 +5622,21 @@ const circuits: TutorialDefinition = {
 			},
 		},
 		{
+			title: "tut.circuits.join.title",
+			body: "tut.circuits.join.body",
+			task: "tut.circuits.join.task",
+			touch: "tut.circuits.join.touch",
+			target: markCards("ci-la"),
+			check: (rt) => count(rt.now(), (n) => !!symbolIn(n)?.joint) > count(rt.before, (n) => !!symbolIn(n)?.joint),
+			demo: async (rt) => {
+				const from = rt.node("ci-la")?.nodeEl.querySelectorAll<HTMLElement>(".opc-symbol-pin")[1];
+				const wire = rt.canvas.edges.get("ci-w")?.path?.display;
+				const at = wire?.getPointAtLength(wire.getTotalLength() / 2);
+				const m = wire?.getScreenCTM();
+				if (from && at && m) await handDrag(rt, from, { x: at.x * m.a + m.e, y: at.y * m.d + m.f });
+			},
+		},
+		{
 			title: "tut.circuits.s3.title",
 			body: "tut.circuits.s3.body",
 			task: "tut.circuits.s3.task",
@@ -5635,11 +5654,20 @@ const circuits: TutorialDefinition = {
 			task: "tut.circuits.s4.task",
 			target: ".canvas-menu",
 			enter: (rt) => rt.select(["ci-r"]),
-			check: (rt) => changedAny(rt, (n) => symbolIn(n)?.label),
+			check: (rt) => changedAny(rt, (n) => `${symbolIn(n)?.label} ${symbolIn(n)?.value}`),
 			demo: (rt) => {
 				const symbol = rt.extra("ci-r").symbol;
-				if (symbol) setExtra(rt, "ci-r", { symbol: { ...symbol, label: rt.t("tut.circuits.s4.example") } });
+				if (symbol) setExtra(rt, "ci-r", { symbol: { ...symbol, value: rt.t("tut.circuits.s4.example") } });
 			},
+		},
+		{
+			title: "tut.circuits.parts.title",
+			body: "tut.circuits.parts.body",
+			task: "tut.circuits.parts.task",
+			touch: "tut.circuits.parts.touch",
+			target: (rt) => controlButton(rt, ICONS_CONTROL),
+			check: (rt) => count(rt.now(), (n) => !!extraOf(n).partsList) > count(rt.before, (n) => !!extraOf(n).partsList),
+			demo: (rt) => void rt.command("circuits:parts"),
 		},
 		{ title: "tut.circuits.s5.title", body: "tut.circuits.s5.body" },
 	],

@@ -269,6 +269,9 @@ const symbol = objectOf<SymbolInfo>(
 		turn: (raw) => (raw === 90 || raw === 180 || raw === 270 ? raw : undefined),
 		mirror: bool,
 		label: nonEmptyStr,
+		value: nonEmptyStr,
+		nc: arrayOf(nonEmptyStr),
+		joint: bool,
 	},
 	{ required: ["w", "h", "pins", "lib", "name"] },
 );
@@ -345,6 +348,7 @@ export const NODE_SHAPE: Shape<OpcNode> = {
 	effect: oneOf(CARD_EFFECTS),
 	live: oneOf(["daily"] as const),
 	preview: linkPreview,
+	partsList: bool,
 	symbol,
 	sticker: bool,
 };

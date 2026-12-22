@@ -431,6 +431,8 @@ export interface OpcNode {
 	/** A web page card shown as a title, text and picture (absent: the live page). */
 	preview?: LinkPreview;
 	/** A picture without a card around it. */
+	/** This card is the parts list of the board's circuit; made again, it is updated. */
+	partsList?: boolean;
 	symbol?: SymbolInfo;
 	sticker?: boolean;
 }
@@ -452,8 +454,14 @@ export interface SymbolInfo {
 	unit?: number;
 	turn?: SymbolTurn;
 	mirror?: boolean;
-	/** Written beside it: "R1 10k". */
+	/** Its number, written beside it: "R1". */
 	label?: string;
+	/** Its value, below the number: "10k". */
+	value?: string;
+	/** Pins meant to stay unconnected. */
+	nc?: string[];
+	/** Not a part but a dot where wires meet: four pins in one place, one for each side. */
+	joint?: boolean;
 }
 
 export interface OpcEdge {

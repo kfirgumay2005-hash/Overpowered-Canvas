@@ -800,7 +800,8 @@ Automated runtime checks of every item below were run in an isolated Obsidian 1.
 
 1. Library button → **Import** `Device.kicad_sym` (KiCad's *share/kicad/symbols*, or the panel's link): it opens at
    once and pictures appear while scrolling. A chip with several parts is listed as "74LS00 A", "74LS00 B"…
-   An old `.lib` and its `.dcm` chosen together: one library, no error; the `.dcm` alone says to take the `.lib`.
+   An old `.lib` and its `.dcm` chosen together: one library with descriptions; the `.dcm` alone adds them to a library
+   of that name, or says to take the `.lib`.
 2. Drag R, Q_NPN, LED and GND onto the board: labels R1, Q1, D1, GND; pins sit on the canvas grid.
 3. Pin → pin by dragging, and by clicking one and then the other: a wire without arrowheads. Dropped on a
    normal card it holds on to its side; dropped on nothing, or `Esc`, there is no wire. One undo step each.
@@ -816,3 +817,10 @@ Automated runtime checks of every item below were run in an isolated Obsidian 1.
    The import dialog lists only library files (on a computer).
 9. KiCad tab → **Hide arrow circles on symbols**: none of the four circles around a symbol, still around other cards.
 10. iPad: Export says where in the vault the file is; Import can pick every file; resize by the corner grip; tap a pin, tap another; also with the pencil, and while the pen tool is on (it must draw, not wire).
+11. Drop a wire on the middle of another one: a dot, both halves still there, one undo step. Delete one of the three
+    wires: the dot is gone and one wire is left; undo brings all back in one step. Click a dot, then drag it: it moves.
+12. The tag button: number and value in two fields. Turning keeps both. An old "R1 10k" opens as R1 and 10k.
+13. **Parts list** (KiCad tab, or the command): equal values in one row; again after a change: same card, text around the
+    table kept. **Mark unconnected pins**: orange rings, gone as soon as a wire is connected.
+14. Search "multiplexer" finds chips by description. Right click (or hold) an icon → star: it is under Favorites. Icons
+    placed are under Recently used the next time the panel opens.

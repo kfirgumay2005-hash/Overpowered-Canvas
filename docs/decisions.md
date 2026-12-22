@@ -215,6 +215,14 @@ Choices made where the spec left room. Newest section first.
   libraries and icons). Importing it adds what is missing; names already given in this vault win.
 - **The file dialog lists only library files on computers.** Tablets don't know these types and would grey out all
   files, so there it shows everything.
-- **Not done**: junctions between wires, checks of the circuit, netlists, export to KiCad.
+- **A dot where wires meet is a card of its own** (a tiny picture with `symbol.joint`), and the wire it is on becomes two
+  edges: moving, undo, copying and saving work as for any card. It is taken away, and the halves joined, as soon as only
+  two wires are left. Wires that only cross are not connected.
+- **The parts list is a text card with a table** (`partsList`), updated when asked and never by itself; only the table in
+  it is replaced. Gates of one chip (same number) count once; ground and supply symbols and dots are left out.
+- **Pins that touch count as connected** when unconnected pins are marked, and pins the library calls "no connect" are
+  never marked.
+- **Favorites and recent icons are remembered by what is drawn**, like names, so they survive a new import.
+- **Not done**: electrical checks beyond unconnected pins, netlists, export to KiCad.
 - **Old `.lib` libraries (KiCad 5 and before) are converted when imported** and kept as `.kicad_sym`, so there is one
-  format to read and draw. The `.dcm` beside them holds only descriptions and is skipped.
+  format to read and draw. The descriptions in the `.dcm` beside them are written into it, also when it is imported later on its own.

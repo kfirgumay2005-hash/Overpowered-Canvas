@@ -204,3 +204,9 @@ body.opc-mod-icon-libraries .opc-icons-about {
 body.opc-mod-icon-libraries .opc-no-symbol-arrows .opc-on-symbol .canvas-node-connection-point {
 	display: none;
 }
+body.opc-mod-icon-libraries .opc-icons-star.is-on {
+	color: var(--color-yellow);
+}
+body.opc-mod-icon-libraries .opc-icons-star.is-on svg {
+	fill: currentcolor;
+}

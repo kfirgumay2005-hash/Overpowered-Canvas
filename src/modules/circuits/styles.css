@@ -96,3 +96,55 @@ body.opc-mod-circuits .opc-wire-draft circle.is-on {
 body.opc-mod-circuits .opc-wire-moving {
 	opacity: 0.25;
 }
+body.opc-mod-circuits .opc-symbol-value {
+	color: var(--text-muted);
+	font-size: 0.9em;
+}
+/* Pins nothing is connected to, when the library panel's switch is on. */
+body.opc-mod-circuits .opc-show-open-pins .opc-symbol-pin.is-open {
+	width: 16px;
+	height: 16px;
+	border: 2.5px solid #ff8c00;
+	background-color: rgb(255 140 0 / 30%);
+	opacity: 1;
+}
+/* Where wires meet. The card's picture is for other apps; here the dot has the color of its wires. */
+body.opc-mod-circuits .opc-joint .canvas-node-container {
+	border-color: transparent;
+	background: none;
+	box-shadow: none;
+}
+body.opc-mod-circuits .opc-joint .canvas-node-content {
+	visibility: hidden;
+}
+body.opc-mod-circuits .opc-joint .opc-symbol-pin {
+	width: 12px;
+	height: 12px;
+	border: none;
+	background-color: var(--canvas-color);
+	opacity: 1;
+}
+body.opc-mod-circuits .opc-joint:is(.is-selected, .is-focused) .opc-symbol-pin {
+	outline: 2px solid var(--color-accent);
+	outline-offset: 2px;
+}
+body.opc-mod-circuits .opc-wiring .opc-joint .opc-symbol-pin {
+	background-color: var(--color-accent);
+}
+/* A dot has one size, and wires start from the dot itself. */
+body.opc-mod-circuits .opc-on-joint :is(.canvas-node-connection-point, .canvas-node-resizer) {
+	display: none;
+}
+/* Read-only boards hide the pins one can connect; the dot is part of the drawing. */
+body.opc-mod-circuits .canvas-wrapper.mod-readonly .opc-joint .opc-symbol-pin,
+body.opc-mod-circuits .opc-note-view-stage .opc-joint .opc-symbol-pin {
+	display: block;
+}
+/* Only the dot itself takes presses: the wires beside it are under the card's empty corners. */
+body.opc-mod-circuits .opc-joint {
+	pointer-events: none;
+}
+body.opc-mod-circuits .opc-joint .canvas-node-container {
+	clip-path: circle(11px);
+	pointer-events: auto;
+}

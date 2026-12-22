@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { drawSymbol, parseSymbols } from "./kicad";
-import { fromLegacy, isLegacyDocs } from "./kicad-legacy";
+import { addDocs, fromLegacy, isLegacyDocs, readDocs } from "./kicad-legacy";
 
 const lib = (...lines: string[]) => ["EESchema-LIBRARY Version 2.4", "#encoding utf-8", ...lines, "#", "#End Library"].join("\r\n");
 const def = (head: string, ...draw: string[]) => [`DEF ${head}`, 'F0 "R" 80 0 50 V V C CNN', "$FPLIST", " R_*", "$ENDFPLIST", "DRAW", ...draw, "ENDDRAW", "ENDDEF"].join("\n");
@@ -37,5 +37,21 @@ describe("fromLegacy", () => {
 	it("survives broken lines", () => {
 		const s = read(lib(def("X U", "S", "C", "P 5 0 1 10 0 0", "B 4", "A", "T", 'T 0 0 0 50 0 0 0 "a \\"b" Normal 0 C C', "X", "X (a) \")( 0")));
 		for (const x of s) expect(drawSymbol(x).svg).not.toMatch(/NaN|undefined|Infinity/);
+	});
+});
+
+describe("descriptions of old libraries", () => {
+	const docs = readDocs("EESchema-DOCLIB  Version 2.0\n#\n$CMP R\nD A \"plain\" resistor\nK res ohm\nF http://x\n$ENDCMP\nD stray\n$CMP R_Big\nD Large one\n$ENDCMP\n#End Doc Library")!;
+	it("are read", () => {
+		expect([...docs]).toEqual([["R", { about: 'A "plain" resistor', keywords: "res ohm" }], ["R_Big", { about: "Large one", keywords: "" }]]);
+		expect(readDocs("EESchema-LIBRARY Version 2.4")).toBeNull();
+	});
+	it("go into the library once, and change nothing that is drawn", () => {
+		const plain = fromLegacy(lib(def("R R 0 0 N Y 1 F N\nALIAS R_Big", "X ~ 1 0 150 50 D 50 50 1 1 P")))!;
+		const text = addDocs(plain, docs);
+		const icons = parseSymbols(text)!;
+		expect(icons.map((i) => [i.name, i.about, i.tags])).toEqual([["R", 'A "plain" resistor', "res ohm"], ["R_Big", "Large one", "res ohm"]]);
+		expect(icons.map((i) => i.elements)).toEqual(parseSymbols(plain)!.map((i) => i.elements));
+		expect(addDocs(text, docs)).toBe(text);
 	});
 });
