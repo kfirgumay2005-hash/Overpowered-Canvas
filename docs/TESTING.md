@@ -769,6 +769,8 @@ Automated runtime checks of every item below were run in an isolated Obsidian 1.
    colors in dark and light theme (white stays white). The link at the top opens Excalidraw's library page.
    **White background behind icons**: icons on open boards change at once, kept after a restart, also in a
    picture export. Right click (touch: hold) an icon: rename, search by the new name, empty it for the old one.
+   **Save names in the library file too**: on writes all names given so far; the file opens in Excalidraw with
+   them; emptying a name puts the file's old one back; importing the original file again finds the library.
 7. iPad: pull an icon out sideways, scroll the list up and down; resize a box with a finger and the pen.
 
 ## Top bar of tabs in Customize the bars

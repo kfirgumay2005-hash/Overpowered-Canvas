@@ -1379,7 +1379,7 @@ export const tutorialsJa: Record<keyof typeof tutorialsEn, string> = {
 	"tut.icons.white.task": "ライブラリのパネルで **アイコンの後ろを白にする** をオンにします。",
 	"tut.icons.white.touch": "ライブラリボタンをタップし、スイッチをタップします。",
 	"tut.icons.rename.title": "アイコンに名前を付ける",
-	"tut.icons.rename.body": "パネルのアイコンを右クリックすると好きな名前を付けられ、上部の検索ボックスで見つけられます。名前を空にすると元の名前に戻ります。",
+	"tut.icons.rename.body": "パネルのアイコンを右クリックすると好きな名前を付けられ、上部の検索ボックスで見つけられます。名前を空にすると元の名前に戻ります。**名前をライブラリファイルにも保存** をオンにすると、Excalidraw 用に `.excalidrawlib` ファイルにも名前が書き込まれます。",
 	"tut.icons.rename.task": "パネルのアイコンを右クリックし、名前を入力して `Enter` を押します。",
 	"tut.icons.rename.touch": "アイコンを長押しし、名前を入力してチェックマークをタップします。",
 	"tut.icons.rename.example": "マイアイコン",

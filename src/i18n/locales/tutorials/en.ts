@@ -1380,7 +1380,7 @@ export const tutorialsEn = {
 	"tut.icons.white.task": "Turn on **White background behind icons** in the library panel.",
 	"tut.icons.white.touch": "Tap the library button, then the switch.",
 	"tut.icons.rename.title": "Name your icons",
-	"tut.icons.rename.body": "Right-click an icon in the panel to give it a name of your own, then find it with the search box at the top. Clear the name to get the original one back.",
+	"tut.icons.rename.body": "Right-click an icon in the panel to give it a name of your own, then find it with the search box at the top. Clear the name to get the original one back. **Save names in the library file too** also writes your names into the `.excalidrawlib` file, for Excalidraw.",
 	"tut.icons.rename.task": "Right-click an icon in the panel, type a name and press `Enter`.",
 	"tut.icons.rename.touch": "Hold a finger on an icon, type a name and tap the check mark.",
 	"tut.icons.rename.example": "My icon",

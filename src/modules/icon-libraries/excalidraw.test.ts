@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { iconKey, parseLibrary, toPicture } from "./excalidraw";
+import { iconKey, parseLibrary, renameInLibrary, toPicture } from "./excalidraw";
 
 const rect = { type: "rectangle", x: 10, y: 20, width: 100, height: 60, seed: 7, strokeColor: "#000000", backgroundColor: "#fa5252", fillStyle: "solid", strokeWidth: 1, roughness: 0 };
 const lib = (extra: object) => JSON.stringify({ type: "excalidrawlib", ...extra });
@@ -23,6 +23,29 @@ describe("iconKey", () => {
 		const icon = { name: "a", elements: [rect] };
 		expect(iconKey(icon)).toBe(iconKey({ name: "b", elements: [{ ...rect }] }));
 		expect(iconKey(icon)).not.toBe(iconKey({ name: "a", elements: [{ ...rect, x: 11 }] }));
+	});
+});
+
+describe("renameInLibrary", () => {
+	const icon = { name: "", elements: [rect] };
+	const other = { ...rect, x: 50 };
+	const names = (name: string) => new Map([[iconKey(icon), name]]);
+	it("changes only the name, and takes it out again", () => {
+		const text = JSON.stringify({ type: "excalidrawlib", version: 2, source: "s", libraryItems: [{ id: "a", status: "published", elements: [rect], extra: 1 }, { id: "b", elements: [other], name: "B" }] }, null, 2);
+		const named = renameInLibrary(text, names("New"))!;
+		expect(named).toBe(text.replace('"extra": 1', '"extra": 1,\n      "name": "New"'));
+		expect(renameInLibrary(named, names("New"))).toBeNull();
+		expect(renameInLibrary(named, names(""))).toBe(text);
+	});
+	it("makes room for names in a version 1 file", () => {
+		const text = renameInLibrary(lib({ version: 1, library: [[rect], [other]] }), names("New"))!;
+		expect(JSON.parse(text)).toMatchObject({ version: 2, libraryItems: [{ name: "New", elements: [rect] }, { elements: [other] }] });
+		expect(JSON.parse(text)).not.toHaveProperty("library");
+		expect(parseLibrary(text)).toEqual([{ name: "New", elements: [rect] }, { name: "", elements: [other] }]);
+	});
+	it("leaves other files alone", () => {
+		expect(renameInLibrary("{}", names("New"))).toBeNull();
+		expect(renameInLibrary(lib({ libraryItems: [{ elements: [other] }] }), names("New"))).toBeNull();
 	});
 });
 

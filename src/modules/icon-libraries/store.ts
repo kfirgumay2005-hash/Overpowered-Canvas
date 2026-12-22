@@ -1,7 +1,8 @@
 /** The libraries of the vault: `.excalidrawlib` files and the icons placed from them, in the plugin's folder. */
 import { normalizePath, TFile, TFolder, type App } from "obsidian";
+import { logError } from "../../core/log";
 import { ensureFolder } from "../../settings/files-folder";
-import { iconKey, parseLibrary, toPicture, type LibraryIcon, type Picture } from "./excalidraw";
+import { iconKey, parseLibrary, renameInLibrary, toPicture, type LibraryIcon, type Picture } from "./excalidraw";
 
 export const LIBRARY_EXTENSION = "excalidrawlib";
 
@@ -30,7 +31,7 @@ export const libraryTitle = (basename: string) => {
 };
 
 export class LibraryStore {
-	private readonly parsed = new Map<string, { mtime: number; icons: LibraryIcon[]; text: string }>();
+	private readonly parsed = new Map<string, { mtime: number; icons: LibraryIcon[]; drawings: string }>();
 	private readonly pictures = new WeakMap<LibraryIcon, Picture>();
 	private readonly keys = new WeakMap<LibraryIcon, string>();
 
@@ -53,12 +54,13 @@ export class LibraryStore {
 			let known = this.parsed.get(file.path);
 			if (known?.mtime !== file.stat.mtime) {
 				const text = await this.app.vault.cachedRead(file);
-				known = { mtime: file.stat.mtime, icons: parseLibrary(text) ?? [], text };
+				const icons = parseLibrary(text) ?? [];
+				known = { mtime: file.stat.mtime, icons, drawings: this.drawings(icons) };
 				this.parsed.set(file.path, known);
 			}
 			// The same library kept in two places is shown once; Excalidraw's own one may still be empty.
-			if (!own(file) && (!known.icons.length || shown.has(known.text))) continue;
-			shown.add(known.text);
+			if (!own(file) && (!known.icons.length || shown.has(known.drawings))) continue;
+			shown.add(known.drawings);
 			out.push({ file, name: libraryTitle(file.basename), icons: known.icons, own: own(file) });
 		}
 		return out;
@@ -67,6 +69,38 @@ export class LibraryStore {
 	/** Is this file the picture of an icon placed from a library? */
 	isIcon(path: string): boolean {
 		return path.startsWith(`${this.folder}/`) && path.endsWith(".svg");
+	}
+
+	/** What a library draws, whatever its icons are called: two files with the same icons are one library. */
+	private drawings(icons: readonly LibraryIcon[]): string {
+		return icons.map((icon) => this.key(icon)).join();
+	}
+
+	/**
+	 * Writes names into every library file that has these icons ("": no name). Returns the names they had
+	 * there, and how many files could not be written.
+	 */
+	async writeNames(names: ReadonlyMap<string, string>): Promise<{ before: Map<string, string>; failed: number }> {
+		const before = new Map<string, string>();
+		let failed = 0;
+		for (const file of this.app.vault.getFiles()) {
+			if (file.extension !== LIBRARY_EXTENSION) continue;
+			try {
+				// Most files have nothing to change: they are not written at all.
+				if (renameInLibrary(await this.app.vault.cachedRead(file), names) === null) continue;
+				await this.app.vault.process(file, (text) => {
+					for (const icon of parseLibrary(text) ?? []) {
+						const key = this.key(icon);
+						if (names.has(key) && !before.has(key)) before.set(key, icon.name);
+					}
+					return renameInLibrary(text, names) ?? text;
+				});
+			} catch (error) {
+				failed++;
+				logError("[overpowered-canvas] writing icon names failed", error);
+			}
+		}
+		return { before, failed };
 	}
 
 	key(icon: LibraryIcon): string {
@@ -83,8 +117,10 @@ export class LibraryStore {
 
 	/** Keeps a library file in the vault. Null: it is not a library (or an empty one). */
 	async import(fileName: string, text: string): Promise<{ file: TFile; icons: number; known: boolean } | null> {
-		const icons = parseLibrary(text)?.length ?? 0;
-		if (!icons) return null;
+		const parsed = parseLibrary(text);
+		if (!parsed?.length) return null;
+		const icons = parsed.length;
+		const drawings = this.drawings(parsed);
 		const { vault } = this.app;
 		await ensureFolder(this.app, this.folder);
 		const base = safeName(fileName.replace(/\.[^.]*$/, "")) || "Library";
@@ -92,7 +128,7 @@ export class LibraryStore {
 			const path = `${this.folder}/${base}${i > 1 ? ` ${i}` : ""}.${LIBRARY_EXTENSION}`;
 			const there = vault.getAbstractFileByPath(path);
 			if (!there) return { file: await vault.create(path, text), icons, known: false };
-			if (there instanceof TFile && (await vault.cachedRead(there)) === text) return { file: there, icons, known: true };
+			if (there instanceof TFile && this.drawings(parseLibrary(await vault.cachedRead(there)) ?? []) === drawings) return { file: there, icons, known: true };
 		}
 	}
 

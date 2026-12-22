@@ -195,5 +195,7 @@ Choices made where the spec left room. Newest section first.
   white areas black; the owner wants what the library's author drew. The panel shows them on a light tile.
 - **White behind icons is one switch in the panel for all of them**, not a mark on each card: the owner tried
   the button on the card's toolbar and asked for this. Icons are known by their file, in the libraries' folder.
-- **Names given to icons are kept in the settings**, by the icon's drawing: library files stay as they came, so
-  importing one again still finds it, and libraries kept by Excalidraw are never written.
+- **Names given to icons are kept in the settings**, by the icon's drawing: library files stay as they came,
+  unless the user turns on writing them there too. Then every library file in the vault with that drawing gets the
+  name, and the name it had is remembered. A library is recognized by its drawings, so a renamed one still counts
+  as known when it is imported again.

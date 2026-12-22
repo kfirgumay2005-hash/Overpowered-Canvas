@@ -25,7 +25,7 @@ body.opc-mod-icon-libraries .opc-icons-top {
 	align-items: center;
 	margin-bottom: var(--size-4-2);
 }
-body.opc-mod-icon-libraries .opc-icons-white {
+body.opc-mod-icon-libraries .opc-icons-switch {
 	display: flex;
 	flex: none;
 	gap: var(--size-4-2);

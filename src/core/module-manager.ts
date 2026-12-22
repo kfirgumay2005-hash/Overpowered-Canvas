@@ -319,7 +319,7 @@ export class ModuleManager {
 				if (end) component.register(end);
 				return end;
 			},
-			on: (name, listener) => component.register(host.hooks.on(name, def.guests ? listener : (((...args: unknown[]) => (isGuestItem(host.tracker, args[0]) ? undefined : (listener as (...a: unknown[]) => void)(...args))) as typeof listener))),
+			on: (name, listener) => component.register(host.hooks.on(name, def.guests ? listener : ((...args: unknown[]) => (isGuestItem(host.tracker, args[0]) ? undefined : (listener as (...a: unknown[]) => void)(...args))))),
 			intercept: (name, fn) => component.register(host.hooks.intercept(name, fn)),
 			transformData: (fn) => component.register(host.hooks.transformData(fn)),
 			decorateNodes: (decorator) => component.register(host.ui.decorateNodes(decorator)),

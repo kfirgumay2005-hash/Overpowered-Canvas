@@ -5419,7 +5419,7 @@ const practiceLibrary = (t: TutorialRuntime["t"]) => {
 	const base = { angle: 0, strokeColor: "#1e1e1e", fillStyle: "solid", strokeWidth: 2, strokeStyle: "solid", roughness: 1, opacity: 100 };
 	const shapeOf = (type: string, seed: number, x: number, y: number, width: number, height: number, backgroundColor: string) => ({ ...base, type, seed, x, y, width, height, backgroundColor });
 	const line = (seed: number, points: [number, number][], backgroundColor = "transparent") => ({ ...base, type: "line", seed, x: 0, y: 0, width: Math.max(...points.map((p) => p[0])), height: Math.max(...points.map((p) => p[1])), points, backgroundColor });
-	const ray = (i: number): [number, number][] => [48, 66].map((r): [number, number] => [70 + r * Math.cos((i * Math.PI) / 4), 70 + r * Math.sin((i * Math.PI) / 4)]) as [number, number][];
+	const ray = (i: number): [number, number][] => [48, 66].map((r): [number, number] => [70 + r * Math.cos((i * Math.PI) / 4), 70 + r * Math.sin((i * Math.PI) / 4)]);
 	return JSON.stringify({
 		type: "excalidrawlib",
 		version: 2,
@@ -5449,6 +5449,7 @@ const icons: TutorialDefinition = {
 	restoreSettings: [
 		{ module: "icon-libraries", key: "white" },
 		{ module: "icon-libraries", key: "names" },
+		{ module: "icon-libraries", key: "inFiles" },
 	],
 	board: (t) => ({ nodes: [title("ic-title", t("tut.icons.board.title"), 0, 0, 640, 80)], edges: [] }),
 	steps: [
@@ -5503,6 +5504,8 @@ const icons: TutorialDefinition = {
 			touch: "tut.icons.rename.touch",
 			target: (rt) => controlButton(rt, ICONS_CONTROL),
 			enter: (rt) => {
+				// Names given for practice stay out of the library files.
+				rt.setSetting("icon-libraries", "inFiles", false);
 				iconNames = JSON.stringify(rt.setting("icon-libraries", "names"));
 			},
 			check: (rt) => JSON.stringify(rt.setting("icon-libraries", "names")) !== iconNames,

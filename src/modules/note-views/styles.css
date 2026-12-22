@@ -58,9 +58,9 @@ body.opc-mod-note-views .opc-note-view-stage > .workspace-leaf {
 	line-height: var(--line-height-normal);
 	white-space: normal;
 }
-/* Only the board itself: no title bar, buttons or bars. */
-body.opc-mod-note-views .opc-note-view-stage :is(.view-header, .canvas-controls, .canvas-card-menu, .canvas-menu-container, .canvas-help, .opc-pages-bar, .opc-collapse-toggle, .opc-branch-toggle, .canvas-node-interaction-layer) {
-	display: none !important;
+/* Only the board itself: no title bar, buttons or bars. (The repeated class outweighs the modules that show them.) */
+body.opc-mod-note-views .opc-note-view-stage.opc-note-view-stage.opc-note-view-stage :is(.view-header, .canvas-controls, .canvas-card-menu, .canvas-menu-container, .canvas-help, .opc-pages-bar, .opc-collapse-toggle, .opc-branch-toggle, .canvas-node-interaction-layer) {
+	display: none;
 }
 body.opc-mod-note-views .opc-note-view-message {
 	display: flex;

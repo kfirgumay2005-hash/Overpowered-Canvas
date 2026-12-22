@@ -25,7 +25,14 @@ interface IconLibrariesSettings {
 	white: boolean;
 	/** The user's own names for icons, by the icon's key. */
 	names: Record<string, string>;
+	/** Write those names into the library files too, for Excalidraw. */
+	inFiles: boolean;
+	/** The names the files had before ours were written there ("": none), by the icon's key. */
+	originals: Record<string, string>;
 }
+
+const texts = (raw: unknown, empty: boolean): Record<string, string> =>
+	typeof raw === "object" && raw !== null ? Object.fromEntries(Object.entries(raw).filter((e): e is [string, string] => typeof e[1] === "string" && (empty || !!e[1]))) : {};
 
 /** Excalidraw libraries: import them from the side bar, drag their icons onto the board. */
 export const iconLibrariesModule = defineModule<IconLibrariesSettings>({
@@ -34,11 +41,10 @@ export const iconLibrariesModule = defineModule<IconLibrariesSettings>({
 	description: "iconLibraries.desc",
 	group: "drawing",
 	defaultEnabled: true,
-	defaultSettings: { white: false, names: {} },
+	defaultSettings: { white: false, names: {}, inFiles: false, originals: {} },
 	sanitizeSettings: (raw) => {
 		const s = (raw ?? {}) as Partial<IconLibrariesSettings>;
-		const names = typeof s.names === "object" && s.names !== null ? Object.entries(s.names).filter(([, name]) => typeof name === "string" && !!name) : [];
-		return { white: s.white === true, names: Object.fromEntries(names) };
+		return { white: s.white === true, names: texts(s.names, false), inFiles: s.inFiles === true, originals: texts(s.originals, true) };
 	},
 	dependsOn: ["stickers"],
 
@@ -55,7 +61,26 @@ export const iconLibrariesModule = defineModule<IconLibrariesSettings>({
 			return { width: Math.round(width * k), height: Math.round(height * k) };
 		};
 
-		const named = (icon: LibraryIcon, original: string) => (Object.keys(ctx.settings.names).length ? ctx.settings.names[store.key(icon)] : "") || original;
+		const named = (icon: LibraryIcon, original: string) => ctx.settings.names[store.key(icon)] || original;
+
+		/** Brings the library files in line with the names given here; one run after the other. */
+		let writing = Promise.resolve();
+		const writeNames = () =>
+			(writing = writing.then(async () => {
+				if (!ctx.settings.inFiles) return;
+				const { names, originals } = ctx.settings;
+				// An icon whose name was cleared gets back what the file had.
+				const { before, failed } = await store.writeNames(new Map([...Object.entries(originals), ...Object.entries(names)]));
+				if (failed) new Notice(t("iconLibraries.namesFailed"));
+				const next: Record<string, string> = {};
+				for (const key of Object.keys(names)) {
+					const original = originals[key] ?? before.get(key);
+					if (original !== undefined) next[key] = original;
+				}
+				// Not written back yet: kept for the next time.
+				if (failed) Object.assign(next, originals);
+				await ctx.updateSettings({ originals: next });
+			}));
 
 		/** Library icons on the boards shown now, also in views inside notes. */
 		const icons = new Set<CanvasNodeLike>();
@@ -92,6 +117,7 @@ export const iconLibrariesModule = defineModule<IconLibrariesSettings>({
 					new Notice(t("iconLibraries.importFailed", { file: f.name }), 8000);
 				}
 			}
+			await writeNames();
 			await refresh?.();
 		};
 		const choose = () => {
@@ -199,9 +225,13 @@ export const iconLibrariesModule = defineModule<IconLibrariesSettings>({
 					const get = top.createEl("a", { cls: "opc-icons-get", href: LIBRARIES_URL, attr: { target: "_blank", rel: "noopener" } });
 					setIcon(get.createSpan(), "download");
 					get.createSpan({ text: t("iconLibraries.get") });
-					const white = el.createEl("label", { cls: "opc-icons-white" });
+					const white = el.createEl("label", { cls: "opc-icons-switch opc-icons-white" });
 					white.createSpan({ text: t("iconLibraries.white") });
 					new ToggleComponent(white).setValue(ctx.settings.white).onChange((on) => void ctx.updateSettings({ white: on }));
+					const inFiles = el.createEl("label", { cls: "opc-icons-switch opc-icons-in-files" });
+					inFiles.createSpan({ text: t("iconLibraries.inFiles") });
+					setTooltip(inFiles, t("iconLibraries.inFiles.desc"));
+					new ToggleComponent(inFiles).setValue(ctx.settings.inFiles).onChange((on) => void ctx.updateSettings({ inFiles: on }).then(writeNames));
 					const list = el.createDiv({ cls: "opc-icons-list" });
 					let turn = 0;
 
@@ -220,7 +250,7 @@ export const iconLibrariesModule = defineModule<IconLibrariesSettings>({
 							if (name && name !== original) names[store.key(icon)] = name;
 							else delete names[store.key(icon)];
 							stopNaming();
-							void ctx.updateSettings({ names }).then(draw);
+							void ctx.updateSettings({ names }).then(writeNames).then(draw);
 						};
 						// Before the panel's own Esc, which would close all of it.
 						const win = el.doc.win;
@@ -259,7 +289,7 @@ export const iconLibrariesModule = defineModule<IconLibrariesSettings>({
 						for (const library of libraries) {
 							const wholeLibrary = library.name.toLocaleLowerCase().includes(query);
 							const icons = library.icons.map((icon, i) => {
-								const original = icon.name || `${library.name} ${i + 1}`;
+								const original = (ctx.settings.originals[store.key(icon)] ?? icon.name) || `${library.name} ${i + 1}`;
 								return { icon, original, name: named(icon, original) };
 							}).filter((x) => wholeLibrary || x.name.toLocaleLowerCase().includes(query));
 							if (query && !icons.length) continue;

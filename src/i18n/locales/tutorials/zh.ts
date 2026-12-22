@@ -1379,7 +1379,7 @@ export const tutorialsZh: Record<keyof typeof tutorialsEn, string> = {
 	"tut.icons.white.task": "在图标库面板中打开 **图标后的白色背景**。",
 	"tut.icons.white.touch": "点按图标库按钮，然后点按开关。",
 	"tut.icons.rename.title": "给图标命名",
-	"tut.icons.rename.body": "在面板中右键点击图标，可以给它起自己的名称，然后用顶部的搜索框找到它。清空名称即可恢复原来的名称。",
+	"tut.icons.rename.body": "在面板中右键点击图标，可以给它起自己的名称，然后用顶部的搜索框找到它。清空名称即可恢复原来的名称。打开 **名称也保存到图标库文件**，名称还会写入 `.excalidrawlib` 文件，供 Excalidraw 使用。",
 	"tut.icons.rename.task": "在面板中右键点击一个图标，输入名称并按 `Enter`。",
 	"tut.icons.rename.touch": "长按一个图标，输入名称，再点按对勾。",
 	"tut.icons.rename.example": "我的图标",

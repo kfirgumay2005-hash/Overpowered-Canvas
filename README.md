@@ -102,3 +102,13 @@ Hajime No Ippo , as coach kamogawa said: "Not everyone who works hard is rewarde
 thanderhall | Frog Grand Master for testing the plugin along with his medicine studies , many bugs and additional practical features were implemented thanks to him
 
 # There are too many features to describe it in text. The plugin includes interactive tutorials for all of it's features, I recommend going through all of them to use it's full potential.
+
+## Installation
+
+In Obsidian, open **Settings → Community plugins → Browse**, search for **Overpowered Canvas**, then press **Install** and **Enable**.
+
+Manual: download `main.js`, `manifest.json` and `styles.css` from the latest release into `.obsidian/plugins/overpoweredcanvas/` in your vault, then enable the plugin in the settings.
+
+## Usage
+
+Open or create a canvas. The new buttons are on the side bar, the bottom bar and the toolbar of a selected card. To learn a feature, open the interactive tutorials with the graduation cap button on the side bar.

@@ -38,14 +38,47 @@ export function parseLibrary(text: string): LibraryIcon[] | null {
 	if (!isObject(data) || data.type !== "excalidrawlib") return null;
 	const items = Array.isArray(data.libraryItems) ? data.libraryItems : Array.isArray(data.library) ? data.library : null;
 	if (!items) return null;
-	return items.flatMap((item: unknown) => {
-		// Version 1: an item is just its elements.
-		const all: unknown = Array.isArray(item) ? item : isObject(item) ? item.elements : null;
-		if (!Array.isArray(all)) return [];
-		const elements = all.filter((e): e is Raw => isObject(e) && !e.isDeleted && DRAWN.has(e.type)).slice(0, MAX_ELEMENTS);
-		const name = isObject(item) && typeof item.name === "string" ? iconName(item.name) : "";
-		return elements.length ? [{ name, elements }] : [];
+	return items.flatMap((item: unknown) => readItem(item) ?? []);
+}
+
+function readItem(item: unknown): LibraryIcon | null {
+	// Version 1: an item is just its elements.
+	const all: unknown = Array.isArray(item) ? item : isObject(item) ? item.elements : null;
+	if (!Array.isArray(all)) return null;
+	const elements = all.filter((e): e is Raw => isObject(e) && !e.isDeleted && DRAWN.has(e.type)).slice(0, MAX_ELEMENTS);
+	const name = isObject(item) && typeof item.name === "string" ? iconName(item.name) : "";
+	return elements.length ? { name, elements } : null;
+}
+
+/**
+ * A library file's text with other names for its icons, by icon key ("": no name); everything else stays.
+ * Null: nothing to change. Version 1 files have no room for names, so they become version 2.
+ */
+export function renameInLibrary(text: string, names: ReadonlyMap<string, string>): string | null {
+	if (!parseLibrary(text)) return null;
+	const data = JSON.parse(text) as Raw;
+	const field = Array.isArray(data.libraryItems) ? "libraryItems" : "library";
+	let changed = false;
+	let upgraded = false;
+	const items = (data[field] as unknown[]).map((item) => {
+		const icon = readItem(item);
+		const name = icon ? names.get(iconKey(icon)) : undefined;
+		if (!icon || name === undefined || name === icon.name) return item;
+		changed = true;
+		if (Array.isArray(item)) {
+			upgraded = true;
+			return { status: "unpublished", id: iconKey(icon), created: 1, elements: item as unknown[], name };
+		}
+		const { name: _old, ...rest } = item as Raw;
+		return name ? { ...(item as Raw), name } : rest;
 	});
+	if (!changed) return null;
+	if (upgraded) {
+		delete data[field];
+		data.version = 2;
+		data.libraryItems = items.map((item, i) => (Array.isArray(item) ? { status: "unpublished", id: `item-${i + 1}`, created: 1, elements: item as unknown[] } : item));
+	} else data[field] = items;
+	return JSON.stringify(data, null, /^\s*\{\r?\n([ \t]+)/.exec(text)?.[1]);
 }
 
 /** Tells an icon by its drawing, so the name a user gave it holds after a new import or in another copy of the library. */
@@ -237,7 +270,7 @@ function penStroke(e: Raw, pts: Pt[]): Pt[] {
 	const pressures = Array.isArray(e.pressures) ? e.pressures : [];
 	const simulate = e.simulatePressure !== false || !pressures.length;
 	const input = simulate ? pts : pts.map(([x, y], i) => [x, y, num(pressures[i], 0.5)]);
-	return getStroke(input, { simulatePressure: simulate, size: Math.max(0.1, num(e.strokeWidth, 1)) * 4.25, thinning: 0.6, smoothing: 0.5, streamline: 0.5, easing: (t) => Math.sin((t * Math.PI) / 2), last: true }) as Pt[];
+	return getStroke(input, { simulatePressure: simulate, size: Math.max(0.1, num(e.strokeWidth, 1)) * 4.25, thinning: 0.6, smoothing: 0.5, streamline: 0.5, easing: (t) => Math.sin((t * Math.PI) / 2), last: true });
 }
 
 /** One element, drawn with its own top left corner at 0, 0 (lines: at their first point). */
