@@ -329,12 +329,24 @@ export const circuitsModule = defineModule({
 				draw(canvas, pin, evt);
 			};
 			// The pointer says that a press here draws a wire.
-			const hover = (evt: PointerEvent) => {
-				if (evt.pointerType !== "mouse" || evt.buttons) return;
-				root.toggleClass("opc-on-pin", free(evt) && !!pinAt(canvas, evt));
+			let lit: Element | null = null;
+			const light = (pin?: PinHit) => {
+				root.toggleClass("opc-on-pin", !!pin);
+				const dot = pin ? (pin.node.nodeEl.querySelectorAll(":scope > .opc-symbol-marks > .opc-symbol-pin")[symbolOf(pin.node)?.pins.findIndex((p) => p[0] === pin.id) ?? -1] ?? null) : null;
+				if (dot === lit) return;
+				lit?.removeClass("is-on");
+				lit = dot;
+				lit?.addClass("is-on");
 			};
+			const hover = (evt: PointerEvent) => {
+				// A finger doesn't hover; a pen may.
+				if (evt.pointerType === "touch" || evt.buttons) return;
+				light(free(evt) ? pinAt(canvas, evt) : undefined);
+			};
+			const leave = () => light();
 			root.addEventListener("pointerdown", down, true);
 			root.addEventListener("pointermove", hover);
+			root.addEventListener("pointerleave", leave);
 			// An arrow of the core dropped at a pin holds on to it; moved elsewhere it lets go.
 			const undrop = onEdgeDropped(canvas, (edge, which, pos) => {
 				const extra = ctx.data.edge(edge).get();
@@ -355,7 +367,8 @@ export const circuitsModule = defineModule({
 			return () => {
 				root.removeEventListener("pointerdown", down, true);
 				root.removeEventListener("pointermove", hover);
-				root.removeClass("opc-on-pin");
+				root.removeEventListener("pointerleave", leave);
+				light();
 				undrop();
 			};
 		});

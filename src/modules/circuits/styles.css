@@ -18,6 +18,14 @@ body.opc-mod-circuits .opc-wiring .opc-symbol-pin {
 	border-color: var(--color-accent);
 	opacity: 1;
 }
+/* The pin under the pointer: a press here draws a wire. */
+body.opc-mod-circuits .opc-symbol .opc-symbol-pin.is-on {
+	width: 14px;
+	height: 14px;
+	border-color: #ff2d2d;
+	background-color: #ff2d2d;
+	opacity: 1;
+}
 body.opc-mod-circuits .canvas-wrapper.mod-readonly .opc-symbol-pin,
 body.opc-mod-circuits .opc-note-view-stage .opc-symbol-pin {
 	display: none;
@@ -80,7 +88,8 @@ body.opc-mod-circuits .opc-wire-draft circle {
 	opacity: 0.5;
 }
 body.opc-mod-circuits .opc-wire-draft circle.is-on {
-	fill: var(--color-accent);
+	fill: #ff2d2d;
+	stroke: #ff2d2d;
 	opacity: 1;
 }
 /* The wire whose end is being moved, until it has a new place. */

@@ -1,19 +1,22 @@
-import { Notice, setIcon, setTooltip, ToggleComponent } from "obsidian";
+import { Notice, setIcon, setTooltip, ToggleComponent, type TFile } from "obsidian";
 import { defineModule } from "../../core/module";
 import type { SymbolInfo } from "../../data/schema";
 import { logError } from "../../core/log";
 import type { CanvasLike, CanvasNodeLike, Point } from "../../internals/types";
 import { closePicker, showPopover } from "../../ui/picker";
+import { makeResizable, type PanelSize } from "../../ui/resizable";
 import { canvasCommand, isImageCard, mutate, randomId, sideButton } from "../shared";
 import { iconLibrariesHost } from "./api";
 import { iconName, type LibraryIcon } from "./excalidraw";
 import { drawSymbol, type Drawn, type KicadSymbol } from "./kicad";
 import { isLegacyDocs } from "./kicad-legacy";
-import { LibraryStore, type Library } from "./store";
+import { LibraryStore, SYMBOLS_EXTENSION, type Library } from "./store";
 
 const CONTROL = "opc-icon-libraries-control";
 /** How far a press moves before it is a drag. */
 const DRAG_PX = 6;
+/** The least the panel can be made. */
+const MIN_PANEL: PanelSize = { width: 260, height: 280 };
 /** A finger or pen held this long on an icon renames it, like a right click. */
 const HOLD_MS = 550;
 /** Tiny icons (a check mark) start at a size one can grab. */
@@ -25,8 +28,20 @@ const LIBRARIES_URL = "https://libraries.excalidraw.com/";
 /** KiCad's own libraries, one download each. */
 const SYMBOLS_URL = "https://kicad.github.io/symbols/";
 
+/** The panel's tabs. */
+type Kind = "excalidraw" | "kicad";
+const kindOf = (file: TFile): Kind => (file.extension === SYMBOLS_EXTENSION ? "kicad" : "excalidraw");
+/** What a library's name is kept under: one of ours stays the same when the plugin's folder moves. */
+const titleKey = (library: Pick<Library, "file" | "own">) => (library.own ? library.file.name : library.file.path);
+
 interface IconLibrariesSettings {
-	/** White behind every library icon on the boards. */
+	/** The tab that was open last. */
+	tab: Kind;
+	/** The size the user gave the panel. */
+	size: PanelSize | null;
+	/** The user's own names for libraries, by file. The files keep theirs: cards point to them. */
+	titles: Record<string, string>;
+	/** White behind every Excalidraw icon on the boards. */
 	white: boolean;
 	/** The user's own names for icons, by the icon's key. */
 	names: Record<string, string>;
@@ -56,10 +71,12 @@ export const iconLibrariesModule = defineModule<IconLibrariesSettings>({
 	description: "iconLibraries.desc",
 	group: "drawing",
 	defaultEnabled: true,
-	defaultSettings: { white: false, names: {}, inFiles: false, originals: {} },
+	defaultSettings: { tab: "excalidraw", size: null, titles: {}, white: false, names: {}, inFiles: false, originals: {} },
 	sanitizeSettings: (raw) => {
 		const s = (raw ?? {}) as Partial<IconLibrariesSettings>;
-		return { white: s.white === true, names: texts(s.names, false), inFiles: s.inFiles === true, originals: texts(s.originals, true) };
+		const side = (n: unknown) => typeof n === "number" && Number.isFinite(n) && n > 0 && n < 1e5;
+		const size = s.size && side(s.size.width) && side(s.size.height) ? { width: s.size.width, height: s.size.height } : null;
+		return { tab: s.tab === "kicad" ? "kicad" : "excalidraw", size, titles: texts(s.titles, false), white: s.white === true, names: texts(s.names, false), inFiles: s.inFiles === true, originals: texts(s.originals, true) };
 	},
 	dependsOn: ["stickers"],
 
@@ -77,6 +94,7 @@ export const iconLibrariesModule = defineModule<IconLibrariesSettings>({
 			return { width: Math.round(width * k), height: Math.round(height * k) };
 		};
 
+		const titleOf = (library: Library) => ctx.settings.titles[titleKey(library)] || library.name;
 		const named = (icon: LibraryIcon, original: string) => ctx.settings.names[store.key(icon)] || original;
 
 		/** Brings the library files in line with the names given here; one run after the other. */
@@ -100,7 +118,7 @@ export const iconLibrariesModule = defineModule<IconLibrariesSettings>({
 
 		/** Library icons on the boards shown now, also in views inside notes. */
 		const icons = new Set<CanvasNodeLike>();
-		const whiten = (node: CanvasNodeLike) => node.nodeEl.toggleClass("opc-icon-white", ctx.settings.white);
+		const whiten = (node: CanvasNodeLike) => node.nodeEl.toggleClass("opc-icon-white", ctx.settings.white && !ctx.data.node(node).get().symbol);
 
 		/** "R" → "R3" on a board that has R1 and R2; a power symbol is called what it is. */
 		const labelFor = (canvas: CanvasLike, symbol: KicadSymbol): string => {
@@ -153,7 +171,9 @@ export const iconLibrariesModule = defineModule<IconLibrariesSettings>({
 						new Notice(t("iconLibraries.notLibrary", { file: f.name }), 8000);
 						continue;
 					}
-					new Notice(t(added.known ? "iconLibraries.known" : "iconLibraries.imported", { name: added.file.basename, count: added.icons }));
+					new Notice(t(added.known ? "iconLibraries.known" : "iconLibraries.imported", { name: ctx.settings.titles[added.file.name] || added.file.basename, count: added.icons }));
+					// The panel shows what was just added.
+					await ctx.updateSettings({ tab: kindOf(added.file) });
 					ctx.events.emit("icon-library-imported", added.file.path, added.icons);
 				} catch (error) {
 					logError("[overpowered-canvas] importing a library failed", error);
@@ -212,7 +232,7 @@ export const iconLibrariesModule = defineModule<IconLibrariesSettings>({
 						win.clearTimeout(hold);
 						const { width, height } = sizeOf(icon);
 						ghost = doc.body.createDiv({ cls: "opc-icon-ghost" });
-						ghost.toggleClass("is-white", ctx.settings.white);
+						ghost.toggleClass("is-white", ctx.settings.white && !icon.symbol);
 						ghost.createEl("img", { attr: { src: dataUrl(store.picture(icon).svg), alt: "" } });
 						ghost.style.width = `${width * canvas.scale}px`;
 						ghost.style.height = `${height * canvas.scale}px`;
@@ -260,6 +280,24 @@ export const iconLibrariesModule = defineModule<IconLibrariesSettings>({
 				anchor,
 				(el) => {
 					el.addClass("opc-icons");
+					const { size } = ctx.settings;
+					if (size) el.setCssStyles({ width: `${size.width}px`, height: `${size.height}px` });
+					makeResizable(el, anchor, MIN_PANEL, (next) => void ctx.updateSettings({ size: next }));
+					const tabs = el.createDiv({ cls: "opc-icons-tabs", attr: { role: "tablist" } });
+					const tab = (kind: Kind, icon: string, name: string) => {
+						const b = tabs.createEl("button", { cls: "opc-icons-tab", attr: { role: "tab", "data-tab": kind } });
+						setIcon(b.createSpan(), icon);
+						b.createSpan({ text: name });
+						const count = b.createSpan({ cls: "opc-icons-count" });
+						b.addEventListener("click", () => {
+							if (ctx.settings.tab === kind) return;
+							stopNaming();
+							list.scrollTop = 0;
+							void ctx.updateSettings({ tab: kind }).then(draw);
+						});
+						return { kind, b, count };
+					};
+					const allTabs = [tab("excalidraw", "pencil-ruler", t("iconLibraries.tab.excalidraw")), tab("kicad", "circuit-board", t("iconLibraries.tab.kicad"))];
 					const search = el.createDiv({ cls: "search-input-container opc-icons-search" }).createEl("input", { type: "search", attr: { placeholder: t("iconLibraries.search"), "aria-label": t("iconLibraries.search"), spellcheck: "false" } });
 					const top = el.createDiv({ cls: "opc-icons-top" });
 					const add = top.createEl("button", { cls: "opc-icons-import" });
@@ -279,6 +317,13 @@ export const iconLibrariesModule = defineModule<IconLibrariesSettings>({
 					inFiles.createSpan({ text: t("iconLibraries.inFiles") });
 					setTooltip(inFiles, t("iconLibraries.inFiles.desc"));
 					new ToggleComponent(inFiles).setValue(ctx.settings.inFiles).onChange((on) => void ctx.updateSettings({ inFiles: on }).then(writeNames));
+					/** Shown in one of the tabs only. Names are written into Excalidraw's files alone. */
+					const onlyIn: { el: HTMLElement; kind: Kind }[] = [
+						{ el: get, kind: "excalidraw" },
+						{ el: symbols, kind: "kicad" },
+						{ el: white, kind: "excalidraw" },
+						{ el: inFiles, kind: "excalidraw" },
+					];
 					const list = el.createDiv({ cls: "opc-icons-list" });
 					let turn = 0;
 					// Pictures are drawn when they come into view: a library can hold hundreds.
@@ -296,22 +341,19 @@ export const iconLibrariesModule = defineModule<IconLibrariesSettings>({
 					);
 					stopPainting = () => seen.disconnect();
 
-					/** A line under the list to give an icon another name; emptied, the icon gets its first name back. */
+					/** A line under the list to give an icon or a library another name; emptied, it gets its first name back. */
 					let stopNaming = () => {};
-					const rename = (icon: LibraryIcon, original: string) => {
+					const askName = (of: { value: string; original: string; label: string; svg?: string }, keep: (name: string) => Promise<void>) => {
 						stopNaming();
 						const row = el.createDiv({ cls: "opc-icons-rename" });
-						row.createEl("img", { attr: { src: dataUrl(store.picture(icon).svg), alt: "" } });
-						const input = row.createEl("input", { type: "text", value: named(icon, original), attr: { placeholder: original, "aria-label": t("iconLibraries.rename"), maxlength: "80", dir: "auto", spellcheck: "false" } });
+						if (of.svg) row.createEl("img", { attr: { src: dataUrl(of.svg), alt: "" } });
+						const input = row.createEl("input", { type: "text", value: of.value, attr: { placeholder: of.original, "aria-label": of.label, maxlength: "80", dir: "auto", spellcheck: "false" } });
 						const ok = row.createEl("button", { cls: "clickable-icon", attr: { "aria-label": t("iconLibraries.renameSave") } });
 						setIcon(ok, "check");
 						const save = () => {
 							const name = iconName(input.value);
-							const names = { ...ctx.settings.names };
-							if (name && name !== original) names[store.key(icon)] = name;
-							else delete names[store.key(icon)];
 							stopNaming();
-							void ctx.updateSettings({ names }).then(writeNames).then(draw);
+							void keep(name === of.original ? "" : name).then(draw);
 						};
 						// Before the panel's own Esc, which would close all of it.
 						const win = el.doc.win;
@@ -332,48 +374,80 @@ export const iconLibrariesModule = defineModule<IconLibrariesSettings>({
 						input.focus();
 						input.select();
 					};
+					const rename = (icon: LibraryIcon, original: string) =>
+						askName({ value: named(icon, original), original, label: t("iconLibraries.rename"), svg: store.picture(icon).svg }, async (name) => {
+							const names = { ...ctx.settings.names };
+							if (name) names[store.key(icon)] = name;
+							else delete names[store.key(icon)];
+							await ctx.updateSettings({ names });
+							await writeNames();
+						});
+					const setTitle = async (library: Library, name: string) => {
+						const titles = { ...ctx.settings.titles };
+						if (name) titles[titleKey(library)] = name;
+						else delete titles[titleKey(library)];
+						await ctx.updateSettings({ titles });
+					};
 
 					const draw = async () => {
 						const mine = ++turn;
-						const libraries = await store.list();
+						const all = await store.list();
 						if (mine !== turn || !el.isConnected) return;
 						const scroll = list.scrollTop;
+						const kind = ctx.settings.tab;
 						list.empty();
-						search.parentElement!.toggle(libraries.length > 0);
-						if (!libraries.length) {
-							list.createDiv({ cls: "opc-icons-none", text: t("iconLibraries.none") });
-							return;
-						}
-						const query = search.value.trim().toLocaleLowerCase();
 						seen.disconnect();
 						later.clear();
-						let shown = 0;
-						for (const library of libraries) {
-							const wholeLibrary = library.name.toLocaleLowerCase().includes(query);
+						const query = search.value.trim().toLocaleLowerCase();
+						const found = all.map((library) => {
+							const name = titleOf(library);
+							const whole = name.toLocaleLowerCase().includes(query);
 							const icons = library.icons.map((icon, i) => {
-								const original = (ctx.settings.originals[store.key(icon)] ?? icon.name) || `${library.name} ${i + 1}`;
+								const original = (ctx.settings.originals[store.key(icon)] ?? icon.name) || `${name} ${i + 1}`;
 								return { icon, original, name: named(icon, original) };
-							}).filter((x) => wholeLibrary || x.name.toLocaleLowerCase().includes(query));
+							}).filter((x) => whole || x.name.toLocaleLowerCase().includes(query));
+							return { library, name, icons, kind: kindOf(library.file) };
+						});
+						found.sort((a, b) => Number(b.library.own) - Number(a.library.own) || a.name.localeCompare(b.name, undefined, { numeric: true }));
+						for (const x of allTabs) {
+							x.b.toggleClass("is-active", x.kind === kind);
+							x.b.setAttribute("aria-selected", String(x.kind === kind));
+							// While searching: what the other tab has.
+							x.count.setText(query ? String(found.reduce((n, f) => n + (f.kind === x.kind ? f.icons.length : 0), 0)) : "");
+						}
+						for (const x of onlyIn) x.el.toggle(x.kind === kind);
+						search.parentElement!.toggle(all.length > 0);
+						const mineHere = found.filter((f) => f.kind === kind);
+						if (!mineHere.length) {
+							list.createDiv({ cls: "opc-icons-none", text: t(kind === "kicad" ? "iconLibraries.noneSymbols" : "iconLibraries.none") });
+							return;
+						}
+						let shown = 0;
+						for (const { library, name: title, icons } of mineHere) {
 							if (query && !icons.length) continue;
 							shown++;
 							const section = list.createDiv({ cls: "opc-icons-library", attr: { "data-library": library.file.basename } });
 							const head = section.createDiv({ cls: "opc-icons-head" });
 							const open = !!query || !folded.has(library.file.path);
-							const title = head.createEl("button", { cls: "opc-icons-title", attr: { "aria-expanded": String(open) } });
-							setIcon(title.createSpan(), open ? "chevron-down" : "chevron-right");
-							title.createSpan({ cls: "opc-icons-name", text: library.name, attr: { dir: "auto" } });
-							title.createSpan({ cls: "opc-icons-count", text: String(library.icons.length) });
-							title.addEventListener("click", () => {
+							const fold = head.createEl("button", { cls: "opc-icons-title", attr: { "aria-expanded": String(open) } });
+							setIcon(fold.createSpan(), open ? "chevron-down" : "chevron-right");
+							fold.createSpan({ cls: "opc-icons-name", text: title, attr: { dir: "auto" } });
+							fold.createSpan({ cls: "opc-icons-count", text: String(library.icons.length) });
+							fold.addEventListener("click", () => {
 								if (!folded.delete(library.file.path)) folded.add(library.file.path);
 								void draw();
 							});
+							const pencil = head.createEl("button", { cls: "clickable-icon opc-icons-retitle", attr: { "aria-label": t("iconLibraries.renameLibrary") } });
+							setIcon(pencil, "pencil");
+							setTooltip(pencil, t("iconLibraries.renameLibrary"));
+							pencil.addEventListener("click", () => askName({ value: title, original: library.name, label: t("iconLibraries.renameLibrary") }, (name) => setTitle(library, name)));
 							if (library.own) {
 								const remove = head.createEl("button", { cls: "clickable-icon", attr: { "aria-label": t("iconLibraries.remove") } });
 								setIcon(remove, "trash-2");
 								setTooltip(remove, t("iconLibraries.remove"));
 								let sure = false;
 								remove.addEventListener("click", () => {
-									if (sure) return void store.remove(library).then(draw);
+									if (sure) return void store.remove(library).then(() => setTitle(library, "")).then(draw);
 									sure = true;
 									remove.addClass("is-sure");
 									remove.setText(t("iconLibraries.removeSure"));
@@ -423,6 +497,7 @@ export const iconLibrariesModule = defineModule<IconLibrariesSettings>({
 			},
 			practice: async (name, text) => {
 				const added = await store.import(name, text);
+				if (added) await ctx.updateSettings({ tab: kindOf(added.file) });
 				await refresh?.();
 				return async () => {
 					// One the user has of their own stays.

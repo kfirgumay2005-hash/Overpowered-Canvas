@@ -151,7 +151,8 @@ export function showPopover(anchor: HTMLElement, fill: (el: HTMLElement, close: 
 	const win = doc.win;
 	if (box.right > win.innerWidth - 8) el.style.left = `${Math.round(rect.left + rect.width / 2 - (box.right - win.innerWidth + 8))}px`;
 	if (box.left < 8) el.style.left = `${Math.round(rect.left + rect.width / 2 + (8 - box.left))}px`;
-	if (box.bottom > win.innerHeight - 8) el.style.top = `${Math.round(rect.top - box.height - 6)}px`;
+	// A tall one covers its button rather than leave the window.
+	if (box.bottom > win.innerHeight - 8) el.style.top = `${Math.max(8, Math.round(rect.top - box.height - 6))}px`;
 	anchor.addClass("has-active-menu");
 	doc.addEventListener("pointerdown", onPointerDown, true);
 	doc.addEventListener("keydown", onKey, true);

@@ -808,4 +808,8 @@ Automated runtime checks of every item below were run in an isolated Obsidian 1.
    from its pins still drags it. Read-only boards start no wires.
 5. An ordinary arrow dropped at a pin holds on to it. Drag a wire near one of its ends: that end moves to another
    pin or card, also on a tall chip; dropped on nothing, the wire stays as it was. A click still selects the wire.
-6. iPad: tap a pin, tap another; also with the pencil, and while the pen tool is on (it must draw, not wire).
+6. Pointer over a pin: a red dot; away from it, gone. The end of a wire over a pin is red too.
+7. Library panel: a tab each for Excalidraw and KiCad (the last one is remembered; an import opens the right one);
+   the two switches are only in Excalidraw. Resize by any edge or corner, reopen: same size. The pencil renames a
+   library, an empty name brings the first one back; turning a symbol of a renamed library still works.
+8. iPad: resize by the corner grip; tap a pin, tap another; also with the pencil, and while the pen tool is on (it must draw, not wire).

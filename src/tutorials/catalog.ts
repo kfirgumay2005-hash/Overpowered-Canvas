@@ -5433,9 +5433,17 @@ const practiceLibrary = (t: TutorialRuntime["t"]) => {
 };
 const ICONS_CONTROL = "opc-icon-libraries-control";
 const iconsOpen = () => !!inPopover(".opc-icons-list");
-const showIcons = async (rt: TutorialRuntime) => {
+const iconsIn = (library: string) => `[data-library="${CSS.escape(library)}"] .opc-icons-item`;
+/** Opens the panel; waits for the practice library, which other large ones can hold up. */
+const showIcons = async (rt: TutorialRuntime, library = fileSafe(rt.t("tut.icons.library"))) => {
 	if (!iconsOpen()) controlButton(rt, ICONS_CONTROL)?.click();
-	for (let i = 0; i < 20 && !inPopover(".opc-icons-item img"); i++) await rt.wait(100);
+	for (let i = 0; i < 40 && !inPopover(iconsIn(library)); i++) await rt.wait(100);
+};
+/** Drags an icon to a place on the screen; a panel made so large that it covers the place gets a click instead. */
+const dropIcon = async (rt: TutorialRuntime, item: HTMLElement | null | undefined, to: { x: number; y: number }) => {
+	const r = inPopover(".opc-icons-list")?.closest(".opc-icons")?.getBoundingClientRect();
+	if (r && to.x > r.left - 10 && to.x < r.right + 10 && to.y > r.top - 10 && to.y < r.bottom + 10) item?.click();
+	else await handDrag(rt, item, to);
 };
 
 /** The names of icons when the renaming step began. */
@@ -5448,6 +5456,7 @@ const icons: TutorialDefinition = {
 	summary: "tut.icons.summary",
 	modules: ["icon-libraries"],
 	restoreSettings: [
+		{ module: "icon-libraries", key: "tab" },
 		{ module: "icon-libraries", key: "white" },
 		{ module: "icon-libraries", key: "names" },
 		{ module: "icon-libraries", key: "inFiles" },
@@ -5478,10 +5487,10 @@ const icons: TutorialDefinition = {
 				await showIcons(rt);
 				await rt.wait(600);
 				// The practice library's own icon, whatever else the user has.
-				const item = inPopover(`[data-library="${CSS.escape(fileSafe(rt.t("tut.icons.library")))}"] .opc-icons-item`);
+				const item = inPopover(iconsIn(fileSafe(rt.t("tut.icons.library"))));
 				item?.scrollIntoView({ block: "nearest" });
 				const at = rt.canvas.wrapperEl.getBoundingClientRect();
-				await handDrag(rt, item, { x: at.left + at.width / 2, y: at.top + at.height * 0.62 });
+				await dropIcon(rt, item, { x: at.left + at.width / 2, y: at.top + at.height * 0.62 });
 			},
 		},
 		{
@@ -5512,7 +5521,7 @@ const icons: TutorialDefinition = {
 			check: (rt) => JSON.stringify(rt.setting("icon-libraries", "names")) !== iconNames,
 			demo: async (rt) => {
 				await showIcons(rt);
-				const item = inPopover(`[data-library="${CSS.escape(fileSafe(rt.t("tut.icons.library")))}"] .opc-icons-item`);
+				const item = inPopover(iconsIn(fileSafe(rt.t("tut.icons.library"))));
 				item?.scrollIntoView({ block: "nearest" });
 				await rt.wait(600);
 				item?.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2 }));
@@ -5559,6 +5568,7 @@ const circuits: TutorialDefinition = {
 	title: "tut.circuits.title",
 	summary: "tut.circuits.summary",
 	modules: ["icon-libraries", "circuits"],
+	restoreSettings: [{ module: "icon-libraries", key: "tab" }],
 	files: (t) => (parseSymbols(practiceSymbols(t)) ?? []).slice(0, 2).map((icon) => ({ path: symbolFile(icon.name), content: drawSymbol(icon.symbol!).svg })),
 	board: (t, folder) => {
 		const [battery, resistor] = parseSymbols(practiceSymbols(t)) ?? [];
@@ -5581,13 +5591,13 @@ const circuits: TutorialDefinition = {
 			},
 			check: (rt) => placedSymbols(rt.now()) > placedSymbols(rt.before),
 			demo: async (rt) => {
-				await showIcons(rt);
+				await showIcons(rt, circuitLibrary(rt.t));
 				await rt.wait(500);
-				const item = [...activeDocument.querySelectorAll<HTMLElement>(`[data-library="${CSS.escape(circuitLibrary(rt.t))}"] .opc-icons-item`)].at(-1);
+				const item = [...activeDocument.querySelectorAll<HTMLElement>(iconsIn(circuitLibrary(rt.t)))].at(-1);
 				item?.scrollIntoView({ block: "nearest" });
 				await rt.wait(300);
 				const r = rt.node("ci-r")?.nodeEl.getBoundingClientRect();
-				if (r) await handDrag(rt, item, { x: r.right + r.height, y: r.top + r.height });
+				if (r) await dropIcon(rt, item, { x: r.right + r.height, y: r.top + r.height });
 				if (iconsOpen()) controlButton(rt, ICONS_CONTROL)?.click();
 			},
 		},
