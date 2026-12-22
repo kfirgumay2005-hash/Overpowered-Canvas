@@ -3,6 +3,7 @@ import { normalizePath, TFile, TFolder, type App } from "obsidian";
 import { logError } from "../../core/log";
 import { ensureFolder } from "../../settings/files-folder";
 import { iconKey, parseLibrary, renameInLibrary, toPicture, type LibraryIcon, type Picture } from "./excalidraw";
+import { fromLegacy } from "./kicad-legacy";
 import { drawSymbol, packSymbols, parseSymbols, type KicadSymbol } from "./kicad";
 
 export const LIBRARY_EXTENSION = "excalidrawlib";
@@ -120,7 +121,9 @@ export class LibraryStore {
 	}
 
 	/** Keeps a library file in the vault. Null: it is not a library (or an empty one). */
-	async import(fileName: string, text: string): Promise<{ file: TFile; icons: number; known: boolean } | null> {
+	async import(fileName: string, source: string): Promise<{ file: TFile; icons: number; known: boolean } | null> {
+		// Libraries of KiCad 5 and before are kept in the format of today.
+		const text = fromLegacy(source) ?? source;
 		// Told apart by what is in it, whatever the file is called.
 		const symbols = parseSymbols(text);
 		const parsed = symbols ?? parseLibrary(text);

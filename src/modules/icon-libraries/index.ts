@@ -8,6 +8,7 @@ import { canvasCommand, isImageCard, mutate, randomId, sideButton } from "../sha
 import { iconLibrariesHost } from "./api";
 import { iconName, type LibraryIcon } from "./excalidraw";
 import { drawSymbol, type Drawn, type KicadSymbol } from "./kicad";
+import { isLegacyDocs } from "./kicad-legacy";
 import { LibraryStore, type Library } from "./store";
 
 const CONTROL = "opc-icon-libraries-control";
@@ -141,7 +142,13 @@ export const iconLibrariesModule = defineModule<IconLibrariesSettings>({
 		const importFiles = async (files: readonly File[]) => {
 			for (const f of files) {
 				try {
-					const added = await store.import(f.name, await f.text());
+					const text = await f.text();
+					if (isLegacyDocs(text)) {
+						// Usually chosen together with its library; alone it needs a word.
+						if (files.length === 1) new Notice(t("iconLibraries.onlyDocs", { file: f.name }), 8000);
+						continue;
+					}
+					const added = await store.import(f.name, text);
 					if (!added) {
 						new Notice(t("iconLibraries.notLibrary", { file: f.name }), 8000);
 						continue;

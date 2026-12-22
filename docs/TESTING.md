@@ -800,6 +800,7 @@ Automated runtime checks of every item below were run in an isolated Obsidian 1.
 
 1. Library button → **Import** `Device.kicad_sym` (KiCad's *share/kicad/symbols*, or the panel's link): it opens at
    once and pictures appear while scrolling. A chip with several parts is listed as "74LS00 A", "74LS00 B"…
+   An old `.lib` and its `.dcm` chosen together: one library, no error; the `.dcm` alone says to take the `.lib`.
 2. Drag R, Q_NPN, LED and GND onto the board: labels R1, Q1, D1, GND; pins sit on the canvas grid.
 3. Pin → pin by dragging, and by clicking one and then the other: a wire without arrowheads. Dropped on a
    normal card it holds on to its side; dropped on nothing, or `Esc`, there is no wire. One undo step each.

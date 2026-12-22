@@ -209,4 +209,6 @@ Choices made where the spec left room. Newest section first.
   the library; only turning and mirroring do.
 - **Turning draws a new picture instead of rotating the card**: the text stays readable, and card and pins stay in
   line with the canvas grid (1.27 mm = 20 units).
-- **Not done**: junctions between wires, checks of the circuit, netlists, export to KiCad, the old `.lib` format.
+- **Not done**: junctions between wires, checks of the circuit, netlists, export to KiCad.
+- **Old `.lib` libraries (KiCad 5 and before) are converted when imported** and kept as `.kicad_sym`, so there is one
+  format to read and draw. The `.dcm` beside them holds only descriptions and is skipped.

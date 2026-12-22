@@ -1409,5 +1409,5 @@ export const tutorialsZh: Record<keyof typeof tutorialsEn, string> = {
 	"tut.circuits.s4.task": "给电阻换一个标签。",
 	"tut.circuits.s4.example": "R1 220Ω",
 	"tut.circuits.s5.title": "真正的库",
-	"tut.circuits.s5.body": "图标库面板中的 **KiCad 符号** 链接会打开官方库：下载一个，解压后按 **导入**。如果电脑上装有 KiCad，它的 `.kicad_sym` 文件在 *share/kicad/symbols* 文件夹中。\n\n导线与其他箭头一样：点击它可以更改颜色、弯折、写字或删除。没有本插件时，符号仍是图片，导线仍是它们之间的线。",
+	"tut.circuits.s5.body": "图标库面板中的 **KiCad 符号** 链接会打开官方库：下载一个，解压后按 **导入**。如果电脑上装有 KiCad，它的 `.kicad_sym` 文件在 *share/kicad/symbols* 文件夹中。 旧的 `.lib` 文件也可以使用。\n\n导线与其他箭头一样：点击它可以更改颜色、弯折、写字或删除。没有本插件时，符号仍是图片，导线仍是它们之间的线。",
 };

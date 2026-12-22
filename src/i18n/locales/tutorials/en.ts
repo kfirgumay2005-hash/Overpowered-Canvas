@@ -1410,5 +1410,5 @@ export const tutorialsEn = {
 	"tut.circuits.s4.task": "Give the resistor another label.",
 	"tut.circuits.s4.example": "R1 220Ω",
 	"tut.circuits.s5.title": "Real libraries",
-	"tut.circuits.s5.body": "The **KiCad symbols** link in the library panel opens the official libraries: download one, unpack it and press **Import**. If KiCad is installed on your computer, its `.kicad_sym` files are in its *share/kicad/symbols* folder.\n\nA wire is an arrow like any other: click it to change its color, bend it, write on it or delete it. Without this plugin the symbols are still pictures, and the wires lines between them.",
+	"tut.circuits.s5.body": "The **KiCad symbols** link in the library panel opens the official libraries: download one, unpack it and press **Import**. If KiCad is installed on your computer, its `.kicad_sym` files are in its *share/kicad/symbols* folder. Older `.lib` files work too.\n\nA wire is an arrow like any other: click it to change its color, bend it, write on it or delete it. Without this plugin the symbols are still pictures, and the wires lines between them.",
 } as const;

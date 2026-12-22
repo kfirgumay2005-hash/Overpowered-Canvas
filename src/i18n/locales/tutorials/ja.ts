@@ -1409,5 +1409,5 @@ export const tutorialsJa: Record<keyof typeof tutorialsEn, string> = {
 	"tut.circuits.s4.task": "抵抗のラベルを変えます。",
 	"tut.circuits.s4.example": "R1 220Ω",
 	"tut.circuits.s5.title": "本物のライブラリ",
-	"tut.circuits.s5.body": "ライブラリのパネルの **KiCad の記号** リンクで公式ライブラリが開きます。ダウンロードして展開し、**取り込む** を押します。KiCad がパソコンに入っていれば、`.kicad_sym` ファイルは *share/kicad/symbols* フォルダーにあります。\n\n配線は普通の矢印と同じです。クリックして色を変えたり、曲げたり、文字を書いたり、削除したりできます。このプラグインがなくても、記号は画像、配線はその間の線として残ります。",
+	"tut.circuits.s5.body": "ライブラリのパネルの **KiCad の記号** リンクで公式ライブラリが開きます。ダウンロードして展開し、**取り込む** を押します。KiCad がパソコンに入っていれば、`.kicad_sym` ファイルは *share/kicad/symbols* フォルダーにあります。 以前の形式の `.lib` ファイルも使えます。\n\n配線は普通の矢印と同じです。クリックして色を変えたり、曲げたり、文字を書いたり、削除したりできます。このプラグインがなくても、記号は画像、配線はその間の線として残ります。",
 };
