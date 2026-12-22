@@ -223,6 +223,13 @@ Choices made where the spec left room. Newest section first.
 - **Pins that touch count as connected** when unconnected pins are marked, and pins the library calls "no connect" are
   never marked.
 - **Favorites and recent icons are remembered by what is drawn**, like names, so they survive a new import.
+- **Library icons are drawn into the page (inline SVG), not shown as pictures.** Chromium leaves every `<img>` on the
+  board out for a frame when the layer is painted again, which a press on any card causes (also without the plugin):
+  symbols blinked. Measured by counting colored pixels per frame: about two of three clicks with pictures, none inline.
+- **Libraries from this computer are chosen from a list** (all of them are ~245 MB and would be synced). It reads
+  files outside the vault, so it is the one place besides saving that uses Node's `fs`, on computers only.
+- **Basic libraries are downloaded from KiCad's repository** (gitlab.com, release 9.0.6, the last with one file for
+  each library), only when the button is pressed.
 - **Not done**: electrical checks beyond unconnected pins, netlists, export to KiCad.
 - **Old `.lib` libraries (KiCad 5 and before) are converted when imported** and kept as `.kicad_sym`, so there is one
   format to read and draw. The descriptions in the `.dcm` beside them are written into it, also when it is imported later on its own.

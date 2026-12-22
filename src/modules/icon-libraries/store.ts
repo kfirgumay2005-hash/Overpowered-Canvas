@@ -4,10 +4,10 @@ import { logError } from "../../core/log";
 import { ensureFolder } from "../../settings/files-folder";
 import { iconKey, parseLibrary, renameInLibrary, toPicture, type LibraryIcon, type Picture } from "./excalidraw";
 import { addDocs, fromLegacy, type SymbolDocs } from "./kicad-legacy";
-import { drawSymbol, packSymbols, parseSymbols, type KicadSymbol } from "./kicad";
+import { drawSymbol, packSymbols, parseSymbols, SYMBOLS_EXTENSION, type KicadSymbol } from "./kicad";
 
 export const LIBRARY_EXTENSION = "excalidrawlib";
-export const SYMBOLS_EXTENSION = "kicad_sym";
+export { SYMBOLS_EXTENSION };
 
 const parse = (extension: string, text: string) => (extension === SYMBOLS_EXTENSION ? parseSymbols(text) : parseLibrary(text));
 

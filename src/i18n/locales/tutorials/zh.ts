@@ -1417,5 +1417,5 @@ export const tutorialsZh: Record<keyof typeof tutorialsEn, string> = {
 	"tut.circuits.parts.task": "打开图标库面板，选择 **KiCad** 标签页，然后点击 **元件清单**。",
 	"tut.circuits.parts.touch": "点按图标库按钮，再点按 **KiCad**，然后点按 **元件清单**。",
 	"tut.circuits.s5.title": "真正的库",
-	"tut.circuits.s5.body": "图标库面板中的 **KiCad 符号** 链接会打开官方库：下载一个，解压后按 **导入**。如果电脑上装有 KiCad，它的 `.kicad_sym` 文件在 *share/kicad/symbols* 文件夹中。 旧的 `.lib` 文件也可以使用。请同时选择 `.lib` 旁边的 `.dcm` 文件：其中包含搜索所用的说明。\n\n导线与其他箭头一样：点击它可以更改颜色、弯折、写字或删除。没有本插件时，符号仍是图片，导线仍是它们之间的线。",
+	"tut.circuits.s5.body": "最快的方法是 KiCad 标签页中的 **基础库**：它会下载电阻、电容、电源和地、开关、LED、二极管和晶体管，无需安装 KiCad。如果电脑上装有 KiCad，**从此电脑上的 KiCad 导入** 会列出它的所有库供你选择。\n\n图标库面板中的 **KiCad 符号** 链接会打开官方库：下载一个，解压后按 **导入**。如果电脑上装有 KiCad，它的 `.kicad_sym` 文件在 *share/kicad/symbols* 文件夹中。 旧的 `.lib` 文件也可以使用。请同时选择 `.lib` 旁边的 `.dcm` 文件：其中包含搜索所用的说明。\n\n导线与其他箭头一样：点击它可以更改颜色、弯折、写字或删除。没有本插件时，符号仍是图片，导线仍是它们之间的线。",
 };

@@ -10,7 +10,10 @@ import { saveFile } from "../../ui/save-file";
 import { circuitsHost } from "../circuits/api";
 import { iconLibrariesHost } from "./api";
 import { BUNDLE_EXTENSION, readBundle, writeBundle, type Bundle } from "./bundle";
+import { Drawings } from "./drawing";
 import { iconName, type LibraryIcon } from "./excalidraw";
+import { PcLibrariesModal } from "./kicad-pc-modal";
+import { BASIC_LIBRARIES, downloadLibrary, pcLibraries, readPcLibrary } from "./kicad-sources";
 import { drawSymbol, type Drawn, type KicadSymbol } from "./kicad";
 import { readDocs, type SymbolDocs } from "./kicad-legacy";
 import { LIBRARY_EXTENSION, LibraryStore, SYMBOLS_EXTENSION, type Library } from "./store";
@@ -146,6 +149,7 @@ export const iconLibrariesModule = defineModule<IconLibrariesSettings>({
 
 		/** Library icons on the boards shown now, also in views inside notes. */
 		const icons = new Set<CanvasNodeLike>();
+		const drawings = new Drawings(app);
 		const whiten = (node: CanvasNodeLike) => node.nodeEl.toggleClass("opc-icon-white", ctx.settings.white && !ctx.data.node(node).get().symbol);
 
 		/** "R" → "R3" on a board that has R1 and R2; a power symbol is called what it is. */
@@ -239,7 +243,8 @@ export const iconLibrariesModule = defineModule<IconLibrariesSettings>({
 			}
 		};
 
-		const importFiles = async (files: readonly File[]) => {
+		/** Something with a name and a text: a file the user chose, one of KiCad's, or a download. */
+		const importFiles = async (files: readonly { name: string; text(): Promise<string> }[]) => {
 			/** Descriptions come in files of their own: added once the libraries are in. */
 			const docs: { name: string; docs: Map<string, SymbolDocs> }[] = [];
 			const base = (name: string) => name.replace(/\.[^.]*$/, "").toLowerCase();
@@ -291,6 +296,33 @@ export const iconLibrariesModule = defineModule<IconLibrariesSettings>({
 			const input = createEl("input", { type: "file", attr: { multiple: "", ...(Platform.isMobile ? {} : { accept: IMPORTS.map((x) => `.${x}`).join(",") }) } });
 			input.addEventListener("change", () => void importFiles([...(input.files ?? [])]));
 			input.click();
+		};
+
+		/** The libraries KiCad has on this computer: the user picks, there are hundreds. */
+		const fromPc = async () => {
+			const found = await pcLibraries();
+			if (!found.length) return void new Notice(t("iconLibraries.fromPc.none"), 10000);
+			const here = new Set((await store.list()).filter((l) => l.own && kindOf(l.file) === "kicad").map((l) => l.file.basename));
+			new PcLibrariesModal(app, t, found, here, (chosen) => void importFiles(chosen.map((l) => ({ name: `${l.name}.${SYMBOLS_EXTENSION}`, text: () => readPcLibrary(l) })))).open();
+		};
+		/** A few of KiCad's libraries to start with, for those who don't have KiCad. */
+		let downloading = false;
+		const download = async () => {
+			if (downloading) return;
+			downloading = true;
+			const notice = new Notice(t("iconLibraries.basics.loading"), 0);
+			try {
+				const here = new Set((await store.list()).filter((l) => l.own && kindOf(l.file) === "kicad").map((l) => l.file.basename));
+				const wanted = BASIC_LIBRARIES.filter((name) => !here.has(name));
+				if (!wanted.length) return void new Notice(t("iconLibraries.basics.known"));
+				const got = await Promise.allSettled(wanted.map(async (name) => ({ name, text: await downloadLibrary(name) })));
+				await importFiles(got.flatMap((r) => (r.status === "fulfilled" ? [{ name: `${r.value.name}.${SYMBOLS_EXTENSION}`, text: () => Promise.resolve(r.value.text) }] : [])));
+				const failed = wanted.filter((_, i) => got[i]?.status === "rejected");
+				if (failed.length) new Notice(t("iconLibraries.basics.failed", { names: failed.join(", ") }), 10000);
+			} finally {
+				downloading = false;
+				notice.hide();
+			}
 		};
 
 		/** A press on an icon: let go in place it goes to the middle of the view, dragged it goes where it is dropped. */
@@ -419,6 +451,16 @@ export const iconLibrariesModule = defineModule<IconLibrariesSettings>({
 					const symbols = top.createEl("a", { cls: "opc-icons-get", href: SYMBOLS_URL, attr: { target: "_blank", rel: "noopener" } });
 					setIcon(symbols.createSpan(), "circuit-board");
 					symbols.createSpan({ text: t("iconLibraries.getSymbols") });
+					const button = (cls: string, icon: string, name: string, about: string, run: () => void) => {
+						const b = top.createEl("button", { cls: `opc-icons-import ${cls}` });
+						setIcon(b.createSpan(), icon);
+						b.createSpan({ text: name });
+						setTooltip(b, about);
+						b.addEventListener("click", run);
+						return b;
+					};
+					const basics = button("opc-icons-basics", "download", t("iconLibraries.basics"), t("iconLibraries.basics.desc"), () => void download());
+					const pc = Platform.isDesktopApp ? button("opc-icons-pc", "hard-drive", t("iconLibraries.fromPc"), t("iconLibraries.fromPc.desc"), () => void fromPc()) : null;
 					const parts = top.createEl("button", { cls: "opc-icons-import opc-icons-parts" });
 					setIcon(parts.createSpan(), "table");
 					parts.createSpan({ text: t("circuits.partsShort") });
@@ -447,6 +489,8 @@ export const iconLibrariesModule = defineModule<IconLibrariesSettings>({
 						{ el: get, kind: "excalidraw" },
 						{ el: symbols, kind: "kicad" },
 						{ el: about, kind: "kicad" },
+						{ el: basics, kind: "kicad" },
+						...(pc ? [{ el: pc, kind: "kicad" as const }] : []),
 						{ el: noArrows, kind: "kicad" },
 						// These two are about wires.
 						...(circuitsHost.api ? [parts, openPins].map((x) => ({ el: x, kind: "kicad" as const })) : []),
@@ -658,6 +702,8 @@ export const iconLibrariesModule = defineModule<IconLibrariesSettings>({
 
 		canvasCommand(ctx, { id: "open", name: t("iconLibraries.name"), icon: "library", writable: true }, (canvas) => panel(canvas, canvas.canvasControlsEl.querySelector<HTMLElement>(`.${CONTROL} .canvas-control-item`) ?? canvas.canvasControlsEl));
 		ctx.addCommand({ id: "import", name: t("iconLibraries.importCommand"), icon: "import", callback: choose });
+		ctx.addCommand({ id: "basics", name: t("iconLibraries.basicsCommand"), icon: "download", callback: () => void download() });
+		if (Platform.isDesktopApp) ctx.addCommand({ id: "from-pc", name: t("iconLibraries.fromPc"), icon: "hard-drive", callback: () => void fromPc() });
 		ctx.addCommand({ id: "export", name: t("iconLibraries.exportCommand"), icon: "file-output", callback: () => void exportAll() });
 		// Another tab in front (by keyboard, say): the panel's board is gone from view.
 		ctx.registerEvent(app.workspace.on("active-leaf-change", () => void (refresh && !panelBoard?.wrapperEl.isShown() && closePicker())));
@@ -732,14 +778,21 @@ export const iconLibrariesModule = defineModule<IconLibrariesSettings>({
 			}
 		});
 		ctx.decorateNodes({
-			apply: (node) => {
+			apply: (node, extra) => {
 				if (isImageCard(node) && store.isIcon(node.filePath ?? "")) {
 					icons.add(node);
 					whiten(node);
-				} else if (icons.delete(node)) node.nodeEl.removeClass("opc-icon-white");
+					// A crop is a part of the picture, and a dot where wires meet has a look of its own.
+					if (extra.crop || extra.symbol?.joint) drawings.hide(node);
+					else drawings.show(node);
+				} else if (icons.delete(node)) {
+					node.nodeEl.removeClass("opc-icon-white");
+					drawings.hide(node);
+				}
 			},
 			clear: (node) => {
 				icons.delete(node);
+				drawings.hide(node);
 				node.nodeEl.removeClass("opc-icon-white");
 			},
 		});

@@ -210,3 +210,43 @@ body.opc-mod-icon-libraries .opc-icons-star.is-on {
 body.opc-mod-icon-libraries .opc-icons-star.is-on svg {
 	fill: currentcolor;
 }
+/* Icons are drawn in the page: pictures blink whenever the board is painted again. */
+body.opc-mod-icon-libraries .canvas-node-container > .opc-icon-drawing {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	pointer-events: none;
+}
+body.opc-mod-icon-libraries .opc-icon-drawn > .canvas-node-container > .canvas-node-content > img {
+	visibility: hidden;
+}
+body.opc-mod-icon-libraries .opc-pc-libraries input[type="search"] {
+	width: 100%;
+	margin-bottom: var(--size-4-2);
+}
+body.opc-mod-icon-libraries .opc-pc-libraries-list {
+	max-height: 50vh;
+	overflow-y: auto;
+}
+body.opc-mod-icon-libraries .opc-pc-library {
+	display: flex;
+	gap: var(--size-4-2);
+	align-items: center;
+	padding: var(--size-4-1) var(--size-4-2);
+	border-radius: var(--radius-s);
+}
+body.opc-mod-icon-libraries .opc-pc-library:hover {
+	background-color: var(--background-modifier-hover);
+}
+body.opc-mod-icon-libraries .opc-pc-library-name {
+	flex: 1;
+}
+body.opc-mod-icon-libraries :is(.opc-pc-library-note, .opc-pc-library-size, .opc-pc-libraries-sum) {
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+}
+body.opc-mod-icon-libraries .opc-pc-libraries-sum {
+	flex: 1;
+	align-self: center;
+}

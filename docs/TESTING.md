@@ -824,3 +824,6 @@ Automated runtime checks of every item below were run in an isolated Obsidian 1.
     table kept. **Mark unconnected pins** (on from the start): orange rings, gone as soon as a wire is connected.
 14. Search "multiplexer" finds chips by description. Right click (or hold) an icon → star: it is under Favorites. Icons
     placed are under Recently used the next time the panel opens.
+15. Press, drag and select symbols many times: they never blink.
+16. KiCad tab → **Basic libraries** (also on iPad): six libraries. **From KiCad on this computer** (computers only): a
+    list with the common ones checked; without KiCad a notice says what to do.

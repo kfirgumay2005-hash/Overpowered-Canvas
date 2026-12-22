@@ -168,6 +168,8 @@ function pinOf(list: S[]): Pin {
 	};
 }
 
+export const SYMBOLS_EXTENSION = "kicad_sym";
+
 /** "A", "B" … "Z", "AA": how KiCad counts the parts of a component. */
 const letter = (n: number): string => (n > 26 ? letter(Math.floor((n - 1) / 26)) : "") + String.fromCharCode(65 + ((n - 1) % 26));
 
