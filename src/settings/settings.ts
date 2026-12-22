@@ -2,7 +2,7 @@
  * Plugin settings (data.json). Pure functions only — unit-tested.
  * Unknown module entries are kept, so downgrading the plugin never loses a module's settings.
  */
-import type { LanguageSetting } from "../i18n";
+import { LOCALE_IDS, type LanguageSetting } from "../i18n";
 import { isPlainObject } from "../data/validate";
 import { migrateLegacyShortcuts, sanitizeOverrides, type ShortcutOverrides } from "../core/shortcuts/store";
 
@@ -64,7 +64,7 @@ export function defaultSettings(): PluginSettings {
 	return { settingsVersion: SETTINGS_VERSION, language: "auto", modules: {}, coexistence: { acknowledged: [] }, tutorials: { done: [], known: [], fresh: [], unread: false }, news: "dot", filesFolder: DEFAULT_FILES_FOLDER, debug: false, shortcuts: {} };
 }
 
-const LANGUAGES: readonly LanguageSetting[] = ["auto", "en", "zh", "ja", "hi", "ru"];
+const LANGUAGES: readonly LanguageSetting[] = ["auto", ...LOCALE_IDS];
 
 const ids = (raw: unknown): string[] => (Array.isArray(raw) ? [...new Set(raw.filter((x): x is string => typeof x === "string"))] : []);
 

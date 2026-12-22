@@ -830,3 +830,18 @@ Automated runtime checks of every item below were run in an isolated Obsidian 1.
     list with the common ones checked; without KiCad a notice says what to do.
 17. Paint bucket in the toolbar of a symbol (or several): lines, body, pin names, numbers, label. Turning keeps them.
 18. Number and value: the unit, prefix and sign buttons write at the caret of the field in use; on iPad the keyboard stays.
+
+## Downloaded languages
+
+0. A fresh install with Obsidian in a language that can be downloaded: it comes by itself, with a notice. Obsidian in a
+   language that doesn't exist here, or no connection: English.
+1. Settings → **Interface language**: the button opens a list to type in, by the language's own name, its name in the
+   language in use, or in English. A language that is not here yet shows a download button and a hint, and nothing
+   changes until it is pressed. Without a connection: a notice, the button comes back, the language stays as it was.
+2. After the download the settings are in that language at once, and everything is after a restart, also offline.
+   Obsidian's own buttons on a canvas ("Drag to add card", zoom, undo), its card menus and canvas settings change too, and
+   come back with "Same as Obsidian" or when the plugin is turned off.
+3. A right-to-left language: the text of settings, windows and tutorials reads from the right; buttons stay in place.
+4. A file of an older plugin version (`version` in `downloaded-languages/<id>.json`) is replaced after the start.
+5. A key missing from the file shows the English text.
+6. On iPad: download, restart, and a second device that gets only the setting fetches the language by itself.

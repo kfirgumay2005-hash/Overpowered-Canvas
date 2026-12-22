@@ -233,3 +233,22 @@ Choices made where the spec left room. Newest section first.
 - **Not done**: electrical checks beyond unconnected pins, netlists, export to KiCad.
 - **Old `.lib` libraries (KiCad 5 and before) are converted when imported** and kept as `.kicad_sym`, so there is one
   format to read and draw. The descriptions in the `.dcm` beside them are written into it, also when it is imported later on its own.
+
+## Languages
+
+- **Five languages are part of `main.js`, the others are downloaded when used.** All of them inside would pass the
+  5 MB limit. The four built-in ones besides English are stored compressed and unpacked when used.
+- **Downloaded from this repository, at the tag of the installed version** (`main` when there is no such tag).
+  With "Same as Obsidian" (from the start) Obsidian's language is fetched by itself, as the owner decided; any other after
+  the user presses the button. After a plugin update the new texts of the language in use are fetched by themselves.
+- **Kept in `downloaded-languages/` in the plugin's folder**, not in `languages/`: a plugin folder that is a clone of the
+  repository has the source files there.
+- **Missing texts, or no connection: English.** Never a half-translated key or an error.
+- **Right-to-left languages turn only the text**, not the layout of windows and bars (`body.opc-text-rtl`).
+- **Obsidian's own canvas texts follow the plugin's language** (`src/i18n/obsidian-texts.ts`): the canvas part of
+  Obsidian's translation in memory is replaced by the one Obsidian has for that language, read from the app itself. For
+  languages it doesn't have, our files hold these texts (`obsidian:<key>`). Nothing on disk changes, "Same as Obsidian"
+  leaves everything as it is, and if Obsidian changes how it stores them, its texts simply stay in its own language.
+- **British English is made from the English texts** (`toBritish`), so it never falls behind. Mexican Spanish, Canadian
+  French and European Portuguese are files of their own.
+- **The languages in the list have their own names**, the one exception to not naming languages.

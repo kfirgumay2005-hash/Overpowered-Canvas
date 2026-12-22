@@ -60,6 +60,10 @@ Run it with the same window size each time and with no other canvas plugins enab
 - `src/internals/` — the only place that knows Obsidian's undocumented canvas shapes.
 - `src/data/` — `x-opc` schema, validators, migrations, typed access (see SCHEMA.md).
 - `src/i18n/` — `t()` and the en/zh/ja/hi/ru string tables (a missing key in any locale is a compile error).
+  All but English are packed (deflate + base64) by `scripts/locale-packs.mjs` during the build.
+- `languages/*.json` — languages users download from the settings, one flat `key: text` file each (a missing key fails
+  the tests). `node scripts/languages.mjs` reports gaps; `export` / `import` turn the texts into plain lines and back.
+  They are fetched from the tag of the installed version, so they must be committed before a release is tagged.
 - `src/settings/` — settings model (pure) and the settings tab.
 - `src/modules/<id>/` — one folder per feature: `index.ts` (definition), `patches.ts` (all of
   its patches), `styles.css` (scoped under `body.opc-mod-<id>`), tests.

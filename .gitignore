@@ -9,6 +9,9 @@ node_modules/
 # Obsidian per-vault plugin settings
 data.json
 
+# Languages downloaded from the plugin's settings (the sources are in languages/)
+/downloaded-languages/
+
 # Local tooling
 .vscode/
 .DS_Store

@@ -1,7 +1,6 @@
 import { Notice, Setting, setIcon, setTooltip, type Menu } from "obsidian";
 import { defineModule, type ModuleContext } from "../../core/module";
 import { TOC_LINES, type OpcNode, type TocLine } from "../../data/schema";
-import { LOCALES } from "../../i18n";
 import type { CanvasLike, CanvasNodeLike } from "../../internals/types";
 import { NumberPromptModal } from "../../ui/number-prompt";
 import { mergeWithDefaults } from "../../settings/settings";
@@ -77,13 +76,8 @@ interface Session {
 /** Room around what a step of a presentation by layers zooms to (canvas units). */
 const LAYER_CAMERA_PADDING = 60;
 
-/** "Slide 3" in any UI language: slides made before the `slide` flag existed. */
-const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const SLIDE_LABEL = new RegExp(
-	`^(?:${Object.values(LOCALES)
-		.map((l) => l["presentation.slideLabel"].split("{n}").map(escapeRegExp).join("\\d+"))
-		.join("|")})$`,
-);
+/** "Slide 3" in the languages there were when slides got a flag of their own: older slides are known by it. */
+const SLIDE_LABEL = /^(?:Slide|स्लाइड|スライド|Слайд|幻灯片) \d+$/;
 
 function isSlide(node: CanvasNodeLike, extra: Readonly<OpcNode>): boolean {
 	return nodeType(node) === "group" && (extra.slide === true || SLIDE_LABEL.test(node.label ?? ""));

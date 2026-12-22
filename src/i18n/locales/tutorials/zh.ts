@@ -70,7 +70,7 @@ export const tutorialsZh: Record<keyof typeof tutorialsEn, string> = {
 	"tut.basics.s8.body": "任何修改都可以用 `Ctrl/Cmd+Z` 撤销，用 `Ctrl/Cmd+Shift+Z` 重做。插件的每个操作正好是一个撤销步骤。",
 	"tut.basics.s8.task": "按一次 `Ctrl/Cmd+Z`。",
 	"tut.basics.s9.title": "查找教程",
-	"tut.basics.s9.body": "每个画布侧边的 **学位帽** 会打开教程列表（命令面板中也有：**教程**）。在顶部的搜索框中输入，可按名称、说明、步骤名称或编号查找教程；插件设置中的搜索框也能找到它们。 更新后，学位帽上的圆点和列表中的 **新** 标记会指出新增的教程（可在插件设置的 **更新后的提示** 中更改）。",
+	"tut.basics.s9.body": "每个画布侧边的 **学位帽** 会打开教程列表（命令面板中也有：**教程**）。在顶部的搜索框中输入，可按名称、说明、步骤名称或编号查找教程；插件设置中的搜索框也能找到它们。 更新后，学位帽上的圆点和列表中的 **新** 标记会指出新增的教程（可在插件设置的 **更新后的提示** 中更改）。\n\n插件设置中的 **界面语言** 提供的语言比插件自带的更多。如果有 Obsidian 当前使用的语言，它会自动下载。要用其他语言，请按下按钮并输入名称；如果它还不在这里，旁边会出现 **下载** 按钮。",
 	"tut.basics.s9.task": "用学位帽打开教程列表，输入一个词（例如 *链接*），然后关闭列表。",
 	"tut.basics.s9.query": "链接",
 
@@ -1279,7 +1279,7 @@ export const tutorialsZh: Record<keyof typeof tutorialsEn, string> = {
 	"tut.looks.s2.title": "流动的箭头",
 	"tut.looks.s2.body": "对箭头使用同一按钮，会让圆点或虚线沿箭头方向流动，显示走向。",
 	"tut.looks.s2.task": "选中箭头，选择圆点或虚线。试试它的颜色，然后点击画板关闭面板。",
-	"tut.looks.s2.touch": "点按箭头，再点按闪光图标。",
+	"tut.looks.s2.touch": "点按箭头，再点按两个圆。",
 	"tut.looks.s3.title": "画板专属背景",
 	"tut.looks.s3.body": "命令 **设置画板背景…** 可为此画板设置颜色或仓库中的图片。移动时背景保持不动，其他画板不受影响。",
 	"tut.looks.s3.task": "从命令面板（`Ctrl/Cmd+P`）运行 **设置画板背景…**，选择颜色并应用。",

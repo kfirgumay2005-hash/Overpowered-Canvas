@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { checkCanvasFile, hasErrors } from "../data/validate-file";
-import { createTranslator, LOCALE_IDS } from "../i18n";
+import { addLocale, createTranslator, isDownload, LOCALE_IDS } from "../i18n";
+import { languages } from "../testing/languages";
 import { en } from "../i18n/locales/en";
 import { added, addedEdges, card, count, edge, ellipsePoints, extraOf, ink, kindOf, practicePdf, strokeCount, sticky, title } from "./board";
 import { TUTORIALS } from "./catalog";
@@ -49,6 +50,7 @@ describe("tutorial catalog", () => {
 	});
 
 	for (const locale of LOCALE_IDS) {
+		if (isDownload(locale)) addLocale(locale, languages[locale] ?? {});
 		const t = createTranslator(locale);
 		for (const def of TUTORIALS) {
 			it(`${def.id} builds a valid board in ${locale}`, () => {
