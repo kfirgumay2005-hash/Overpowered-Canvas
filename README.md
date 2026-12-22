@@ -101,7 +101,7 @@ Hajime No Ippo , as coach kamogawa said: "Not everyone who works hard is rewarde
 
 thanderhall | Frog Grand Master for testing the plugin along with his medicine studies , many bugs and additional practical features were implemented thanks to him
 
-# There are too many features to describe it in text. The plugin includes interactive tutorials for all of it's features, I recommend going through all of them to use it's full potential.
+# There are too many features to describe it in text. The plugin includes interactive tutorials for all of it's features, I recommend going through all of them to unlock it's full potential.
 
 ## Installation
 
@@ -112,3 +112,9 @@ Manual: download `main.js`, `manifest.json` and `styles.css` from the latest rel
 ## Usage
 
 Open or create a canvas. The new buttons are on the side bar, the bottom bar and the toolbar of a selected card. To learn a feature, open the interactive tutorials with the graduation cap button on the side bar.
+
+## Languages
+
+The plugin comes with five languages, and seven more can be downloaded, right-to-left languages among them: if Obsidian is set to one of them, it is downloaded by itself when the plugin starts. For another one, open the plugin's settings, search for it under **Interface language** and press **Download**.
+
+**Network use:** the language file comes from this repository on GitHub, and after a plugin update it is fetched again for the new version. Nothing about you or your vault is sent. To avoid the download, choose one of the five languages that come with the plugin.

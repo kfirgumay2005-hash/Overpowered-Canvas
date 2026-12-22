@@ -1,9 +1,11 @@
-import { Notice, PluginSettingTab, Setting, setIcon, type App, type ButtonComponent, type ExtraButtonComponent, type Plugin, type SettingDefinitionItem } from "obsidian";
+import { getLanguage, Notice, PluginSettingTab, Setting, setIcon, type App, type ButtonComponent, type ExtraButtonComponent, type Plugin, type SettingDefinitionItem } from "obsidian";
 import { SETTINGS_GROUP_ORDER, type AnyModule } from "../core/module";
 import type { ModuleManager } from "../core/module-manager";
-import type { I18nKey, LanguageSetting, Translate } from "../i18n";
+import { DOWNLOADS, isDownload, resolveLocale, type DownloadLocale, type I18nKey, type LanguageSetting, type Translate } from "../i18n";
+import type { LanguageFiles } from "../i18n/downloads";
 import { en } from "../i18n/locales/en";
 import { renderTutorialList, type TutorialListHost } from "../tutorials/list";
+import { languageChoices, LanguagePickModal } from "./language-picker";
 import { FolderPickModal, splitFolder, type MoveResult } from "./files-folder";
 import { matches, normalize, queryWords } from "./search";
 import { cleanFolderPath, type NewsMode, type PluginSettings } from "./settings";
@@ -15,6 +17,7 @@ export interface SettingsTabHost {
 	t(): Translate;
 	saveSettings(): Promise<void>;
 	setLanguage(language: LanguageSetting): void;
+	readonly languages: LanguageFiles;
 	/** Shows or hides what points out new tutorials (`settings.news` is already stored). */
 	refreshNews(): void;
 	/** Turns debug mode on or off (the setting is already stored in `settings`). */
@@ -55,6 +58,7 @@ export class OpcSettingTab extends PluginSettingTab {
 		private readonly host: SettingsTabHost,
 	) {
 		super(app, plugin);
+		this.containerEl.addClass("opc-settings");
 		let stored: unknown = null;
 		try {
 			stored = app.loadLocalStorage(COLLAPSED_KEY);
@@ -96,28 +100,7 @@ export class OpcSettingTab extends PluginSettingTab {
 			{
 				name: t("settings.language.name"),
 				desc: t("settings.language.desc"),
-				render: (s) => {
-					s.settingEl.setAttr("data-opc-search", searchText(t, ["settings.language.name", "settings.language.desc", "settings.language.simple"]));
-					addSimpleLine(s.descEl, t("settings.language.simple"));
-					s.addDropdown((d) =>
-						d
-							.addOptions({
-								auto: t("settings.language.auto"),
-								en: t("settings.language.en"),
-								zh: t("settings.language.zh"),
-								ja: t("settings.language.ja"),
-								hi: t("settings.language.hi"),
-								ru: t("settings.language.ru"),
-							})
-							.setValue(host.settings.language)
-							.onChange(async (value) => {
-								host.setLanguage(value as LanguageSetting);
-								await host.saveSettings();
-								new Notice(host.t()("settings.language.reload"));
-								this.update();
-							}),
-					);
-				},
+				render: (s) => this.renderLanguage(s),
 			},
 			{
 				name: t("settings.news.name"),
@@ -235,6 +218,68 @@ export class OpcSettingTab extends PluginSettingTab {
 			nameEl.addClass("opc-collapse-name");
 			nameEl.addEventListener("click", toggle);
 		});
+	}
+
+	/** The language in use, with a list to search in; one that isn't on this device yet gets a download button. */
+	private renderLanguage(s: Setting): void {
+		const { host } = this;
+		const t = host.t();
+		s.settingEl.setAttr("data-opc-search", searchText(t, ["settings.language.name", "settings.language.desc", "settings.language.simple"]));
+		addSimpleLine(s.descEl, t("settings.language.simple"));
+		const use = async (language: LanguageSetting) => {
+			host.setLanguage(language);
+			await host.saveSettings();
+			new Notice(host.t()("settings.language.reload"));
+			this.update();
+		};
+		const hint = s.descEl.createDiv({ cls: "opc-language-hint" });
+		let button!: ButtonComponent;
+		s.addButton((b) => (button = b.setCta()));
+		const download = async (language: LanguageSetting, locale: DownloadLocale) => {
+			button.setDisabled(true).setButtonText(t("settings.language.downloading"));
+			try {
+				await host.languages.download(locale);
+			} catch (error) {
+				logError("[overpowered-canvas] language download failed", error);
+				new Notice(t("settings.language.downloadFailed"));
+				void show(language);
+				return;
+			}
+			await use(language);
+		};
+		/** Returns the language to download first, when it is not on this device. */
+		const show = async (language: LanguageSetting): Promise<DownloadLocale | null> => {
+			const locale = resolveLocale(language, getLanguage());
+			const missing = isDownload(locale) && !(await host.languages.load(locale)) ? locale : null;
+			pick.setButtonText(choices.find((c) => c.id === language)?.label ?? language);
+			button.buttonEl.toggle(missing !== null);
+			hint.toggle(missing !== null);
+			if (!missing) return null;
+			hint.setText(t("settings.language.downloadHint"));
+			button.setDisabled(false).setButtonText(t("settings.language.download", { name: DOWNLOADS[missing] }));
+			button.onClick(() => void download(language, missing));
+			return missing;
+		};
+		const choices = languageChoices(t, resolveLocale(host.settings.language, getLanguage()));
+		let pick!: ButtonComponent;
+		s.addButton((b) => {
+			pick = b.setTooltip(t("settings.language.search"));
+			b.buttonEl.addClass("opc-language-pick");
+			b.onClick(() =>
+				new LanguagePickModal(this.app, t("settings.language.search"), choices, async (language) => {
+					const missing = await show(language);
+					if (!missing) return use(language);
+					if (language !== "auto") return;
+					// "Same as Obsidian" brings its language by itself, here as after installing.
+					host.setLanguage(language);
+					await host.saveSettings();
+					await download(language, missing);
+				}).open(),
+			);
+		});
+		button.buttonEl.hide();
+		hint.hide();
+		void show(host.settings.language);
 	}
 
 	/**

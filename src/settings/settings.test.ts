@@ -31,8 +31,9 @@ describe("sanitizeSettings", () => {
 	});
 
 	it("rejects an unknown or removed language", () => {
-		expect(sanitizeSettings({ language: "fr" }).language).toBe("auto");
-		expect(sanitizeSettings({ language: "he" }).language).toBe("auto");
+		expect(sanitizeSettings({ language: "xx" }).language).toBe("auto");
+		expect(sanitizeSettings({ language: 5 }).language).toBe("auto");
+		expect(sanitizeSettings({ language: "fr" }).language).toBe("fr");
 	});
 });
 

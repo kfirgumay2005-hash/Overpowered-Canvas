@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { builtinModules, createRequire } from "node:module";
 import { deflateRawSync } from "node:zlib";
 import { emojiDataPlugin } from "./scripts/emoji-data.mjs";
+import { localePacksPlugin } from "./scripts/locale-packs.mjs";
 
 const require = createRequire(import.meta.url);
 
@@ -50,7 +51,7 @@ const jsContext = await esbuild.context({
 	banner: { js: banner },
 	entryPoints: ["src/main.ts"],
 	bundle: true,
-	plugins: [elkWorkerText, emojiDataPlugin],
+	plugins: [elkWorkerText, emojiDataPlugin, localePacksPlugin],
 	external,
 	format: "cjs",
 	target: "es2022",

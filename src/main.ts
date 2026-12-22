@@ -12,7 +12,8 @@ import { Patcher } from "./core/patcher";
 import { SaveGuard } from "./core/save-guard";
 import { createCanvasDataApi, type CanvasDataApi } from "./data/access";
 import { SCHEMA_VERSION } from "./data/schema";
-import { createTranslator, resolveLocale, type LanguageSetting, type Translate } from "./i18n";
+import { createTranslator, hasLocale, isDownload, isRtl, resolveLocale, type LanguageSetting, type Translate } from "./i18n";
+import { LanguageFiles } from "./i18n/downloads";
 import type { CanvasLike } from "./internals/types";
 import { MODULES } from "./modules/registry";
 import { moveFilesFolder } from "./settings/files-folder";
@@ -38,6 +39,7 @@ export default class OverpoweredCanvasPlugin extends Plugin {
 	patcher = new Patcher();
 	hooks!: CanvasHooks;
 	private translate!: Translate;
+	private languages!: LanguageFiles;
 	private readOnlyWarned = new WeakSet<CanvasLike>();
 	/** Shows or hides the dot on every tutorials button. */
 	private refreshNews: () => void = () => {};
@@ -47,7 +49,10 @@ export default class OverpoweredCanvasPlugin extends Plugin {
 	override async onload(): Promise<void> {
 		const stored: unknown = await this.loadData();
 		this.settings = sanitizeSettings(stored);
-		this.setLanguage(this.settings.language);
+		this.languages = new LanguageFiles(this.app, this.manifest.dir ?? `${this.app.vault.configDir}/plugins/${this.manifest.id}`, this.manifest.version);
+		await this.loadLanguage();
+		this.register(() => this.turnText(false));
+		this.app.workspace.onLayoutReady(() => void this.updateLanguage());
 		const releaseEmbeds = holdEarlyEmbeds(this.app, this.patcher);
 		this.register(releaseEmbeds);
 
@@ -119,6 +124,7 @@ export default class OverpoweredCanvasPlugin extends Plugin {
 				t: () => this.translate,
 				saveSettings: () => this.saveSettings(),
 				setLanguage: (language) => this.setLanguage(language),
+				languages: this.languages,
 				refreshNews: () => this.refreshNews(),
 				setDebug: (on) => configureDebug(on, this.translate),
 				openShortcuts: () => this.openShortcuts(),
@@ -248,7 +254,8 @@ export default class OverpoweredCanvasPlugin extends Plugin {
 		Object.assign(this.settings, next);
 		noteNewTutorials(this.settings.tutorials, TUTORIALS.map((d) => d.id), false);
 		this.refreshNews();
-		this.setLanguage(this.settings.language);
+		await this.loadLanguage();
+		void this.updateLanguage();
 		this.shortcuts.notify();
 		await this.modules.reconcile();
 	}
@@ -277,8 +284,48 @@ export default class OverpoweredCanvasPlugin extends Plugin {
 
 	setLanguage(language: LanguageSetting): void {
 		this.settings.language = language;
-		this.translate = createTranslator(resolveLocale(language, getLanguage()));
+		const locale = resolveLocale(language, getLanguage());
+		this.translate = createTranslator(locale);
+		this.turnText(isRtl(locale) && hasLocale(locale));
 		configureDebug(this.settings.debug, this.translate);
+	}
+
+	/**
+	 * Every open window: the settings can have one of their own, which is then the active one. A window
+	 * opened later takes the classes of the main one.
+	 */
+	private turnText(rtl: boolean): void {
+		const { workspace } = this.app;
+		const docs = new Set([workspace.containerEl.doc, activeDocument]);
+		workspace.iterateAllLeaves((leaf) => void docs.add(leaf.view.containerEl.doc));
+		for (const doc of docs) doc.body.toggleClass("opc-text-rtl", rtl);
+	}
+
+	/** The language of the settings, from this device when it was downloaded. */
+	private async loadLanguage(): Promise<void> {
+		const locale = resolveLocale(this.settings.language, getLanguage());
+		if (isDownload(locale)) await this.languages.load(locale);
+		this.setLanguage(this.settings.language);
+	}
+
+	/**
+	 * The language in use is downloaded when it isn't here: Obsidian's own after installing, a chosen one on
+	 * the user's other devices, where only the setting arrives. After a plugin update it is brought up to
+	 * date. Without a connection it is tried again next time.
+	 */
+	private async updateLanguage(): Promise<void> {
+		const { language } = this.settings;
+		const locale = resolveLocale(language, getLanguage());
+		if (!isDownload(locale) || this.languages.isCurrent(locale)) return;
+		const missing = !hasLocale(locale);
+		try {
+			await this.languages.download(locale);
+		} catch {
+			return;
+		}
+		if (this.settings.language !== language) return;
+		this.setLanguage(language);
+		if (missing) new Notice(this.translate("settings.language.reload"));
 	}
 
 	private warnReadOnly(canvas: CanvasLike, found: number | string): void {

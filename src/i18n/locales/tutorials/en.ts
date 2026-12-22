@@ -71,7 +71,7 @@ export const tutorialsEn = {
 	"tut.basics.s8.body": "Every change can be undone with `Ctrl/Cmd+Z` and redone with `Ctrl/Cmd+Shift+Z`. Each action of the plugin is exactly one undo step.",
 	"tut.basics.s8.task": "Press `Ctrl/Cmd+Z` once.",
 	"tut.basics.s9.title": "Find a tutorial",
-	"tut.basics.s9.body": "The **graduation cap** at the side of every canvas opens the list of tutorials (also in the command palette: **Tutorials**). Type in the search box at its top to find a tutorial by its name, its description, the names of its steps or its number; the search box of the plugin's settings finds them as well. After an update, a dot on the graduation cap and **New** marks in the list point out tutorials that were added (change it under **News after an update** in the plugin's settings).",
+	"tut.basics.s9.body": "The **graduation cap** at the side of every canvas opens the list of tutorials (also in the command palette: **Tutorials**). Type in the search box at its top to find a tutorial by its name, its description, the names of its steps or its number; the search box of the plugin's settings finds them as well. After an update, a dot on the graduation cap and **New** marks in the list point out tutorials that were added (change it under **News after an update** in the plugin's settings).\n\n**Interface language** in the plugin's settings has more languages than the plugin brings with it. Obsidian's own language comes by itself when there is one. For another, press the button and type its name; if it isn't here yet, a **Download** button appears beside it.",
 	"tut.basics.s9.task": "Open the tutorials with the graduation cap, type a word (for example *link*), then close the list.",
 	"tut.basics.s9.query": "link",
 
@@ -1280,7 +1280,7 @@ export const tutorialsEn = {
 	"tut.looks.s2.title": "A flowing arrow",
 	"tut.looks.s2.body": "The same button on an arrow makes dots or dashes run along it in its direction, to show which way things go.",
 	"tut.looks.s2.task": "Select the arrow and choose dots or dashes. Try its colors, then click the board to close the panel.",
-	"tut.looks.s2.touch": "Tap the arrow, then the sparkles.",
+	"tut.looks.s2.touch": "Tap the arrow, then the two circles.",
 	"tut.looks.s3.title": "The board's own background",
 	"tut.looks.s3.body": "The command **Set board background…** gives this board a color or a picture from your vault. It stays still while you move, and other boards keep theirs.",
 	"tut.looks.s3.task": "Run **Set board background…** from the command palette (`Ctrl/Cmd+P`), choose a color and apply it.",

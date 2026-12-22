@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { createTranslator, interpolate, LOCALES, resolveLocale } from "./index";
+import { addLocale, cleanTable, createTranslator, hasLocale, interpolate, isDownload, LOCALE_IDS, localeTable, resolveLocale, type LocaleTable } from "./index";
+import { en, type I18nKey } from "./locales/en";
+import { ja } from "./locales/ja";
+import { languages } from "../testing/languages";
 
 describe("resolveLocale", () => {
 	it("uses the explicit setting", () => {
@@ -9,11 +12,10 @@ describe("resolveLocale", () => {
 	it("follows Obsidian's language in auto mode", () => {
 		expect(resolveLocale("auto", "zh")).toBe("zh");
 		expect(resolveLocale("auto", "zh-TW")).toBe("zh");
-		expect(resolveLocale("auto", "ja")).toBe("ja");
-		expect(resolveLocale("auto", "hi")).toBe("hi");
 		expect(resolveLocale("auto", "ru")).toBe("ru");
-		expect(resolveLocale("auto", "he")).toBe("en");
-		expect(resolveLocale("auto", "fr")).toBe("en");
+		expect(resolveLocale("auto", "pt-BR")).toBe("pt");
+		expect(resolveLocale("auto", "he")).toBe("he");
+		expect(resolveLocale("auto", "nl")).toBe("en");
 		expect(resolveLocale("auto", "")).toBe("en");
 	});
 });
@@ -30,20 +32,37 @@ describe("interpolate", () => {
 	});
 });
 
-describe("locales", () => {
-	const keys = Object.keys(LOCALES.en) as (keyof typeof LOCALES.en)[];
+describe("languages", () => {
+	const keys = Object.keys(en) as I18nKey[];
+	const names = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
 
-	it("every locale defines every key with a non-empty string", () => {
-		for (const [locale, table] of Object.entries(LOCALES)) {
-			expect(Object.keys(table).sort(), locale).toEqual([...keys].sort());
-			for (const key of keys) expect(table[key], `${locale}:${key}`).not.toBe("");
-		}
+	it("packed ones unpack to what their files say", () => {
+		expect(localeTable("ja")).toEqual(ja);
 	});
 
-	it("placeholders match between locales", () => {
-		const names = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
-		for (const [locale, table] of Object.entries(LOCALES))
-			for (const key of keys) expect(names(table[key]), `${locale}:${key}`).toEqual(names(LOCALES.en[key]));
+	for (const locale of LOCALE_IDS) {
+		it(`${locale} has every text, with the same placeholders`, () => {
+			const table: LocaleTable = isDownload(locale) ? languages[locale] : localeTable(locale);
+			expect(Object.keys(table).sort()).toEqual([...keys].sort());
+			for (const key of keys) {
+				expect(table[key], key).toBeTruthy();
+				expect(names(table[key]!), key).toEqual(names(en[key]));
+			}
+		});
+	}
+
+	it("one that isn't downloaded is in English, and in use once it is there", () => {
+		expect(hasLocale("fr")).toBe(false);
+		expect(createTranslator("fr")("common.cancel")).toBe(en["common.cancel"]);
+		addLocale("fr", { "common.cancel": "Annuler" });
+		expect(hasLocale("fr")).toBe(true);
+		const t = createTranslator("fr");
+		expect([t("common.cancel"), t("common.apply")]).toEqual(["Annuler", en["common.apply"]]);
+	});
+
+	it("takes from a file only what fits", () => {
+		expect(cleanTable({ "common.cancel": "Annuler", "common.apply": "", "diagnostics.patches.copied": "sans nombre", nope: "x" })).toEqual({ "common.cancel": "Annuler" });
+		for (const bad of [null, [], "x", {}, { nope: "x" }]) expect(cleanTable(bad)).toBeNull();
 	});
 
 	it("translator interpolates", () => {

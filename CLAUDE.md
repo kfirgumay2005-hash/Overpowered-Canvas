@@ -9,7 +9,9 @@ Notes for working on Overpowered-Canvas (Obsidian plugin, id `overpoweredcanvas`
   "right-to-left text" / "RTL languages" instead.
 - Apply this rule to every locale (`src/i18n/locales/*.ts` and
   `src/i18n/locales/tutorials/*.ts`), not just English. A string change in `en.ts` must be
-  mirrored in `hi.ts`, `ja.ts`, `ru.ts` and `zh.ts`.
+  mirrored in `hi.ts`, `ja.ts`, `ru.ts` and `zh.ts`, and in every `languages/*.json` (the
+  languages users download). `node scripts/languages.mjs` reports what is missing or doesn't fit;
+  the tests fail on it too.
 
 ## Feature requests
 

@@ -6,6 +6,7 @@
 @import "./ui/picker.css";
 @import "./ui/shapes.css";
 @import "./tutorials/styles.css";
+@import "./i18n/styles.css";
 @import "./modules/node-borders/styles.css";
 @import "./modules/text-align/styles.css";
 @import "./modules/auto-resize/styles.css";

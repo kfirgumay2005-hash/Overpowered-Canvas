@@ -1,0 +1,7 @@
+/* The plugin's own texts in a language written from right to left. Only the text turns: buttons,
+   switches and panels stay where they are. */
+body.opc-text-rtl :is(.opc-settings, .modal:not(.mod-settings):has([class*="opc-"])) :is(.setting-item-info, .setting-item-description, .modal-title, p, li),
+body.opc-text-rtl :is(.opc-tutorial-title, .opc-tutorial-body, .opc-tutorial-task-label, .opc-tutorial-task p, .opc-tutorial-finished, .opc-tutorials-intro, .opc-tutorials-progress > :not(.opc-tutorials-progress-bar), .opc-tutorials-search input, .opc-language-list input, .opc-tutorials-card-title, .opc-tutorials-card-summary, .opc-setting-simple, .opc-picker-title, .opc-effect-hint) {
+	direction: rtl;
+	text-align: start;
+}
