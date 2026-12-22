@@ -69,7 +69,7 @@ export function addLocale(locale: DownloadLocale, table: LocaleTable): void {
 export const hasLocale = (locale: Locale): boolean => !isDownload(locale) || tables.has(locale);
 
 const BRITISH: readonly (readonly [RegExp, string])[] = [
-	[/(?<![-\w])((?:re)?col)or(?=s?\b|ed\b|ing\b|ful)/gi, "$1our"],
+	[/(^|[^-\w])((?:re)?col)or(?=s?\b|ed\b|ing\b|ful)/gi, "$1$2our"],
 	[/\b(cent)er(?=s?\b)/gi, "$1re"],
 	[/\b(cent)er(?=ed\b|ing\b)/gi, "$1r"],
 	[/\b(favo|neighbo)r/gi, "$1ur"],
