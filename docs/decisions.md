@@ -211,6 +211,10 @@ Choices made where the spec left room. Newest section first.
   line with the canvas grid (1.27 mm = 20 units).
 - **Renaming a library changes only what the panel shows** (settings `titles`, by file): symbols on boards point to
   their library by its file name. The white background is for Excalidraw icons only; circuit symbols never get it.
+- **Export writes every library into one `.opclib` file** (JSON: the library files as they are, the user's names for
+  libraries and icons). Importing it adds what is missing; names already given in this vault win.
+- **The file dialog lists only library files on computers.** Tablets don't know these types and would grey out all
+  files, so there it shows everything.
 - **Not done**: junctions between wires, checks of the circuit, netlists, export to KiCad.
 - **Old `.lib` libraries (KiCad 5 and before) are converted when imported** and kept as `.kicad_sym`, so there is one
   format to read and draw. The `.dcm` beside them holds only descriptions and is skipped.

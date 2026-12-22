@@ -1,4 +1,4 @@
-import { Notice, setIcon, setTooltip, ToggleComponent, type TFile } from "obsidian";
+import { Notice, Platform, setIcon, setTooltip, ToggleComponent, type TFile } from "obsidian";
 import { defineModule } from "../../core/module";
 import type { SymbolInfo } from "../../data/schema";
 import { logError } from "../../core/log";
@@ -6,11 +6,13 @@ import type { CanvasLike, CanvasNodeLike, Point } from "../../internals/types";
 import { closePicker, showPopover } from "../../ui/picker";
 import { makeResizable, type PanelSize } from "../../ui/resizable";
 import { canvasCommand, isImageCard, mutate, randomId, sideButton } from "../shared";
+import { saveFile } from "../../ui/save-file";
 import { iconLibrariesHost } from "./api";
+import { BUNDLE_EXTENSION, readBundle, writeBundle, type Bundle } from "./bundle";
 import { iconName, type LibraryIcon } from "./excalidraw";
 import { drawSymbol, type Drawn, type KicadSymbol } from "./kicad";
 import { isLegacyDocs } from "./kicad-legacy";
-import { LibraryStore, SYMBOLS_EXTENSION, type Library } from "./store";
+import { LIBRARY_EXTENSION, LibraryStore, SYMBOLS_EXTENSION, type Library } from "./store";
 
 const CONTROL = "opc-icon-libraries-control";
 /** How far a press moves before it is a drag. */
@@ -28,6 +30,17 @@ const LIBRARIES_URL = "https://libraries.excalidraw.com/";
 /** KiCad's own libraries, one download each. */
 const SYMBOLS_URL = "https://kicad.github.io/symbols/";
 
+/** What can be imported; .lib is KiCad's format up to version 5. */
+const IMPORTS = [LIBRARY_EXTENSION, SYMBOLS_EXTENSION, "lib", BUNDLE_EXTENSION];
+
+/** The layer with the resize handles and the four circles arrows are pulled from, shared by all cards. */
+interface InteractionLayer {
+	target: CanvasNodeLike | null;
+	interactionEl: HTMLElement;
+	setTarget(target: CanvasNodeLike | null): void;
+}
+const layerOf = (canvas: CanvasLike) => canvas.nodeInteractionLayer as InteractionLayer | undefined;
+
 /** The panel's tabs. */
 type Kind = "excalidraw" | "kicad";
 const kindOf = (file: TFile): Kind => (file.extension === SYMBOLS_EXTENSION ? "kicad" : "excalidraw");
@@ -43,6 +56,8 @@ interface IconLibrariesSettings {
 	titles: Record<string, string>;
 	/** White behind every Excalidraw icon on the boards. */
 	white: boolean;
+	/** No arrow circles around KiCad symbols: their pins are what connects. */
+	noArrows: boolean;
 	/** The user's own names for icons, by the icon's key. */
 	names: Record<string, string>;
 	/** Write those names into the library files too, for Excalidraw. */
@@ -71,12 +86,12 @@ export const iconLibrariesModule = defineModule<IconLibrariesSettings>({
 	description: "iconLibraries.desc",
 	group: "drawing",
 	defaultEnabled: true,
-	defaultSettings: { tab: "excalidraw", size: null, titles: {}, white: false, names: {}, inFiles: false, originals: {} },
+	defaultSettings: { tab: "excalidraw", size: null, titles: {}, white: false, noArrows: false, names: {}, inFiles: false, originals: {} },
 	sanitizeSettings: (raw) => {
 		const s = (raw ?? {}) as Partial<IconLibrariesSettings>;
 		const side = (n: unknown) => typeof n === "number" && Number.isFinite(n) && n > 0 && n < 1e5;
 		const size = s.size && side(s.size.width) && side(s.size.height) ? { width: s.size.width, height: s.size.height } : null;
-		return { tab: s.tab === "kicad" ? "kicad" : "excalidraw", size, titles: texts(s.titles, false), white: s.white === true, names: texts(s.names, false), inFiles: s.inFiles === true, originals: texts(s.originals, true) };
+		return { tab: s.tab === "kicad" ? "kicad" : "excalidraw", size, titles: texts(s.titles, false), white: s.white === true, noArrows: s.noArrows === true, names: texts(s.names, false), inFiles: s.inFiles === true, originals: texts(s.originals, true) };
 	},
 	dependsOn: ["stickers"],
 
@@ -157,6 +172,57 @@ export const iconLibrariesModule = defineModule<IconLibrariesSettings>({
 			}
 		};
 
+		/** Every library of a file made with Export. What the user has already named here keeps its name. */
+		const importBundle = async (bundle: Bundle) => {
+			let count = 0;
+			let known = 0;
+			const failed: string[] = [];
+			const titles: Record<string, string> = {};
+			for (const { file, title, text } of bundle.libraries) {
+				try {
+					// Also one that Excalidraw keeps elsewhere in the vault.
+					if (await store.has(text)) {
+						known++;
+						continue;
+					}
+					const added = await store.import(file, text);
+					if (!added) {
+						failed.push(file);
+						continue;
+					}
+					count++;
+					if (title) titles[added.file.name] = title;
+				} catch (error) {
+					logError("[overpowered-canvas] importing a library failed", error);
+					failed.push(file);
+				}
+			}
+			await ctx.updateSettings({ titles: { ...titles, ...ctx.settings.titles }, names: { ...bundle.names, ...ctx.settings.names } });
+			new Notice(t("iconLibraries.bundleImported", { count, known }), 8000);
+			for (const file of failed) new Notice(t("iconLibraries.importFailed", { file }), 8000);
+		};
+
+		const exportAll = async () => {
+			try {
+				const libraries = (await store.list()).filter((l) => l.icons.length);
+				if (!libraries.length) return void new Notice(t("iconLibraries.nothingToExport"));
+				const text = writeBundle({
+					names: ctx.settings.names,
+					libraries: await Promise.all(
+						libraries.map(async (l) => {
+							const title = ctx.settings.titles[titleKey(l)];
+							return { file: l.file.name, ...(title ? { title } : {}), text: await app.vault.cachedRead(l.file) };
+						}),
+					),
+				});
+				const path = await saveFile(app, null, `${t("iconLibraries.exportName")}.${BUNDLE_EXTENSION}`, text);
+				if (path) new Notice(t("iconLibraries.exported", { count: libraries.length, path }), 8000);
+			} catch (error) {
+				logError("[overpowered-canvas] exporting the libraries failed", error);
+				new Notice(t("iconLibraries.exportFailed"));
+			}
+		};
+
 		const importFiles = async (files: readonly File[]) => {
 			for (const f of files) {
 				try {
@@ -164,6 +230,11 @@ export const iconLibrariesModule = defineModule<IconLibrariesSettings>({
 					if (isLegacyDocs(text)) {
 						// Usually chosen together with its library; alone it needs a word.
 						if (files.length === 1) new Notice(t("iconLibraries.onlyDocs", { file: f.name }), 8000);
+						continue;
+					}
+					const bundle = readBundle(text);
+					if (bundle) {
+						await importBundle(bundle);
 						continue;
 					}
 					const added = await store.import(f.name, text);
@@ -184,8 +255,8 @@ export const iconLibrariesModule = defineModule<IconLibrariesSettings>({
 			await refresh?.();
 		};
 		const choose = () => {
-			// No file type filter: tablets grey out files of types they don't know.
-			const input = createEl("input", { type: "file", attr: { multiple: "" } });
+			// Only library files are listed. Not on tablets: they know none of these types and would grey out all files.
+			const input = createEl("input", { type: "file", attr: { multiple: "", ...(Platform.isMobile ? {} : { accept: IMPORTS.map((x) => `.${x}`).join(",") }) } });
 			input.addEventListener("change", () => void importFiles([...(input.files ?? [])]));
 			input.click();
 		};
@@ -299,11 +370,17 @@ export const iconLibrariesModule = defineModule<IconLibrariesSettings>({
 					};
 					const allTabs = [tab("excalidraw", "pencil-ruler", t("iconLibraries.tab.excalidraw")), tab("kicad", "circuit-board", t("iconLibraries.tab.kicad"))];
 					const search = el.createDiv({ cls: "search-input-container opc-icons-search" }).createEl("input", { type: "search", attr: { placeholder: t("iconLibraries.search"), "aria-label": t("iconLibraries.search"), spellcheck: "false" } });
+					const about = el.createDiv({ cls: "opc-icons-about", text: t("iconLibraries.aboutKicad") });
 					const top = el.createDiv({ cls: "opc-icons-top" });
 					const add = top.createEl("button", { cls: "opc-icons-import" });
 					setIcon(add.createSpan(), "import");
 					add.createSpan({ text: t("iconLibraries.import") });
 					add.addEventListener("click", choose);
+					const out = top.createEl("button", { cls: "opc-icons-import opc-icons-export" });
+					setIcon(out.createSpan(), "file-output");
+					out.createSpan({ text: t("iconLibraries.export") });
+					setTooltip(out, t("iconLibraries.export.desc"));
+					out.addEventListener("click", () => void exportAll());
 					const get = top.createEl("a", { cls: "opc-icons-get", href: LIBRARIES_URL, attr: { target: "_blank", rel: "noopener" } });
 					setIcon(get.createSpan(), "download");
 					get.createSpan({ text: t("iconLibraries.get") });
@@ -313,6 +390,10 @@ export const iconLibrariesModule = defineModule<IconLibrariesSettings>({
 					const white = el.createEl("label", { cls: "opc-icons-switch opc-icons-white" });
 					white.createSpan({ text: t("iconLibraries.white") });
 					new ToggleComponent(white).setValue(ctx.settings.white).onChange((on) => void ctx.updateSettings({ white: on }));
+					const noArrows = el.createEl("label", { cls: "opc-icons-switch opc-icons-no-arrows" });
+					noArrows.createSpan({ text: t("iconLibraries.noArrows") });
+					setTooltip(noArrows, t("iconLibraries.noArrows.desc"));
+					new ToggleComponent(noArrows).setValue(ctx.settings.noArrows).onChange((on) => void ctx.updateSettings({ noArrows: on }));
 					const inFiles = el.createEl("label", { cls: "opc-icons-switch opc-icons-in-files" });
 					inFiles.createSpan({ text: t("iconLibraries.inFiles") });
 					setTooltip(inFiles, t("iconLibraries.inFiles.desc"));
@@ -321,6 +402,8 @@ export const iconLibrariesModule = defineModule<IconLibrariesSettings>({
 					const onlyIn: { el: HTMLElement; kind: Kind }[] = [
 						{ el: get, kind: "excalidraw" },
 						{ el: symbols, kind: "kicad" },
+						{ el: about, kind: "kicad" },
+						{ el: noArrows, kind: "kicad" },
 						{ el: white, kind: "excalidraw" },
 						{ el: inFiles, kind: "excalidraw" },
 					];
@@ -417,6 +500,7 @@ export const iconLibrariesModule = defineModule<IconLibrariesSettings>({
 						}
 						for (const x of onlyIn) x.el.toggle(x.kind === kind);
 						search.parentElement!.toggle(all.length > 0);
+						out.toggle(all.some((l) => l.icons.length > 0));
 						const mineHere = found.filter((f) => f.kind === kind);
 						if (!mineHere.length) {
 							list.createDiv({ cls: "opc-icons-none", text: t(kind === "kicad" ? "iconLibraries.noneSymbols" : "iconLibraries.none") });
@@ -478,6 +562,7 @@ export const iconLibrariesModule = defineModule<IconLibrariesSettings>({
 
 		canvasCommand(ctx, { id: "open", name: t("iconLibraries.name"), icon: "library", writable: true }, (canvas) => panel(canvas, canvas.canvasControlsEl.querySelector<HTMLElement>(`.${CONTROL} .canvas-control-item`) ?? canvas.canvasControlsEl));
 		ctx.addCommand({ id: "import", name: t("iconLibraries.importCommand"), icon: "import", callback: choose });
+		ctx.addCommand({ id: "export", name: t("iconLibraries.exportCommand"), icon: "file-output", callback: () => void exportAll() });
 		// Another tab in front (by keyboard, say): the panel's board is gone from view.
 		ctx.registerEvent(app.workspace.on("active-leaf-change", () => void (refresh && !panelBoard?.wrapperEl.isShown() && closePicker())));
 		iconLibrariesHost.api = {
@@ -506,7 +591,34 @@ export const iconLibrariesModule = defineModule<IconLibrariesSettings>({
 			},
 		};
 		ctx.register(() => (iconLibrariesHost.api = null));
+		/** Marks the board and the layer of handles while it is around a symbol; the style sheet does the rest. */
+		const markArrows = (canvas: CanvasLike) => canvas.wrapperEl.toggleClass("opc-no-symbol-arrows", ctx.settings.noArrows);
+		const markLayer = (layer: InteractionLayer) => layer.interactionEl.toggleClass("opc-on-symbol", !!layer.target && !!ctx.data.node(layer.target).get().symbol);
+		const patchedLayers = new WeakSet<object>();
+		ctx.onCanvas((canvas) => {
+			markArrows(canvas);
+			const layer = layerOf(canvas);
+			const proto = layer && (Object.getPrototypeOf(layer) as InteractionLayer);
+			if (layer && proto) {
+				markLayer(layer);
+				if (!patchedLayers.has(proto)) {
+					patchedLayers.add(proto);
+					ctx.patch("nodeInteractionLayer.setTarget (symbols)", proto, {
+						setTarget: (next) =>
+							function (this: InteractionLayer, target: CanvasNodeLike | null) {
+								next.call(this, target);
+								markLayer(this);
+							},
+					});
+				}
+			}
+			return () => {
+				canvas.wrapperEl.removeClass("opc-no-symbol-arrows");
+				layer?.interactionEl.removeClass("opc-on-symbol");
+			};
+		});
 		ctx.onSettingsChange((next, prev) => {
+			if (next.noArrows !== prev.noArrows) for (const canvas of ctx.canvases()) markArrows(canvas);
 			if (next.white === prev.white) return;
 			for (const node of icons) {
 				if (node.canvas.nodes.get(node.id) === node) whiten(node);

@@ -120,6 +120,14 @@ export class LibraryStore {
 		return picture;
 	}
 
+	/** Is a library with these drawings anywhere in the vault already? */
+	async has(text: string): Promise<boolean> {
+		const icons = parseSymbols(text) ?? parseLibrary(text);
+		if (!icons?.length) return false;
+		const drawings = this.drawings(icons);
+		return (await this.list()).some((l) => this.drawings(l.icons) === drawings);
+	}
+
 	/** Keeps a library file in the vault. Null: it is not a library (or an empty one). */
 	async import(fileName: string, source: string): Promise<{ file: TFile; icons: number; known: boolean } | null> {
 		// Libraries of KiCad 5 and before are kept in the format of today.

@@ -5568,7 +5568,10 @@ const circuits: TutorialDefinition = {
 	title: "tut.circuits.title",
 	summary: "tut.circuits.summary",
 	modules: ["icon-libraries", "circuits"],
-	restoreSettings: [{ module: "icon-libraries", key: "tab" }],
+	restoreSettings: [
+		{ module: "icon-libraries", key: "tab" },
+		{ module: "icon-libraries", key: "noArrows" },
+	],
 	files: (t) => (parseSymbols(practiceSymbols(t)) ?? []).slice(0, 2).map((icon) => ({ path: symbolFile(icon.name), content: drawSymbol(icon.symbol!).svg })),
 	board: (t, folder) => {
 		const [battery, resistor] = parseSymbols(practiceSymbols(t)) ?? [];

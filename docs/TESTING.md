@@ -812,4 +812,7 @@ Automated runtime checks of every item below were run in an isolated Obsidian 1.
 7. Library panel: a tab each for Excalidraw and KiCad (the last one is remembered; an import opens the right one);
    the two switches are only in Excalidraw. Resize by any edge or corner, reopen: same size. The pencil renames a
    library, an empty name brings the first one back; turning a symbol of a renamed library still works.
-8. iPad: resize by the corner grip; tap a pin, tap another; also with the pencil, and while the pen tool is on (it must draw, not wire).
+8. **Export**, then **Import** that `.opclib` in another vault: all libraries, with their names; again: all known.
+   The import dialog lists only library files (on a computer).
+9. KiCad tab → **Hide arrow circles on symbols**: none of the four circles around a symbol, still around other cards.
+10. iPad: Export says where in the vault the file is; Import can pick every file; resize by the corner grip; tap a pin, tap another; also with the pencil, and while the pen tool is on (it must draw, not wire).
