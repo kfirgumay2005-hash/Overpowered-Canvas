@@ -371,6 +371,12 @@ export interface LayerInfo {
 export const CARD_FONTS = ["hand"] as const;
 export type CardFont = (typeof CARD_FONTS)[number];
 
+/** Colors ("#rrggbb") of the parts of an effect, by the part's number. */
+export type PartColors = Partial<Record<"1" | "2" | "3" | "4" | "5", string>>;
+
+export const SYMBOL_PARTS = ["lines", "body", "names", "numbers", "label"] as const;
+export type SymbolColors = Partial<Record<(typeof SYMBOL_PARTS)[number], string>>;
+
 export interface OpcNode {
 	kind?: NodeKind;
 	shape?: ShapeName;
@@ -426,6 +432,10 @@ export interface OpcNode {
 	smartGroup?: string;
 	comments?: CardComment[];
 	effect?: CardEffect;
+	/** The user's colors for the parts of the effect. */
+	effectColors?: PartColors;
+	/** The user's colors for the parts of a circuit symbol. */
+	symbolColors?: SymbolColors;
 	/** A note card that follows the calendar: it always shows today's daily note. */
 	live?: "daily";
 	/** A web page card shown as a title, text and picture (absent: the live page). */
@@ -485,6 +495,7 @@ export interface OpcEdge {
 	pins?: { from?: string; to?: string };
 	/** Dots or dashes running along the edge in its direction. */
 	flow?: EdgeFlow;
+	flowColors?: PartColors;
 }
 
 /** Values equal to these are not stored, which keeps files small. */

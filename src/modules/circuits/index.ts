@@ -2,9 +2,11 @@ import { Notice } from "obsidian";
 import { defineModule } from "../../core/module";
 import { anchor, bestSide, polylinePath, wireRoute } from "../../geometry/routing";
 import type { CanvasEdgeData, EdgeSide } from "../../data/json-canvas";
-import { SCHEMA_KEY, type SymbolInfo, type SymbolTurn } from "../../data/schema";
+import { SCHEMA_KEY, SYMBOL_PARTS, type SymbolColors, type SymbolInfo, type SymbolTurn } from "../../data/schema";
 import type { CanvasEdgeLike, CanvasItemLike, CanvasLike, CanvasNodeLike, Point } from "../../internals/types";
 import { routeEdge, routingState } from "../edge-routing";
+import { showPopover } from "../../ui/picker";
+import { colorSwatches, toHex } from "../../ui/swatches";
 import { iconLibrariesHost } from "../icon-libraries/api";
 import { activeTool, canvasCommand, centerOn, claimTool, isEdgeOffBoard, isHiddenNode, mutate, nodeType, onEdgeDropped, onlyNodes, randomId, releaseTool } from "../shared";
 import { circuitsHost } from "./api";
@@ -27,6 +29,24 @@ const TAP_REACH_BOARD = 20;
 const CLICK_PX = 6;
 
 const OPPOSITE: Record<EdgeSide, EdgeSide> = { left: "right", right: "left", top: "bottom", bottom: "top" };
+
+/** What the parts of a symbol look like when nothing was chosen. */
+const SYMBOL_COLORS: Required<SymbolColors> = { lines: "#c25450", body: "#c25450", names: "#2f9494", numbers: "#c25450", label: "var(--text-normal)" };
+/** Where a part is in the drawing; a resistor has no pin names, say. The label is always there. */
+const PART_IN_DRAWING: Partial<Record<keyof SymbolColors, string>> = { lines: '[stroke="#c25450"]', body: "[fill-opacity]", names: 'text[fill="#2f9494"]', numbers: 'text[fill="#c25450"]' };
+const hasPart = (el: HTMLElement, part: keyof SymbolColors) => {
+	const drawing = el.querySelector(".opc-icon-drawing");
+	const where = PART_IN_DRAWING[part];
+	return !drawing || !where || !!drawing.querySelector(where);
+};
+const paint = (el: HTMLElement, colors: SymbolColors | undefined) => {
+	for (const part of SYMBOL_PARTS) {
+		const color = colors?.[part];
+		el.toggleClass(`opc-symbol-own-${part}`, !!color);
+		if (color) el.style.setProperty(`--opc-symbol-${part}`, color);
+		else el.style.removeProperty(`--opc-symbol-${part}`);
+	}
+};
 
 type PinHit = PinPlace & { node: CanvasNodeLike };
 /** Where a wire is held: a pin, or the side of a card that isn't a symbol. */
@@ -395,6 +415,49 @@ export const circuitsModule = defineModule({
 		action("mirror", "flip-horizontal-2", t("circuits.mirror"), 13, (nodes) => !!nodes?.length, mirror);
 		action("label", "tag", t("circuits.label"), 14, (nodes) => nodes?.length === 1, (canvas, nodes) => nodes[0] && editLabel(canvas, nodes[0]));
 
+		/** A color for each part of the selected symbols. */
+		const editColors = (canvas: CanvasLike, nodes: CanvasNodeLike[], anchor: HTMLElement) => {
+			const first = nodes[0];
+			if (!first || canvas.readonly) return;
+			let flush = () => {};
+			const of = (node: CanvasNodeLike) => ctx.data.node(node).get().symbolColors;
+			const save = (next: (now: SymbolColors | undefined) => SymbolColors | undefined) =>
+				mutate(ctx, canvas, () => {
+					for (const node of nodes) if (canvas.nodes.get(node.id) === node) ctx.data.node(node).set({ symbolColors: next(of(node)) });
+				});
+			showPopover(
+				anchor,
+				(el) => {
+					el.addClass("opc-symbol-colors");
+					const fill = () => {
+						el.empty();
+						el.createDiv({ cls: "opc-picker-title", text: t("circuits.colors") });
+						flush = colorSwatches(
+							el,
+							SYMBOL_PARTS.filter((id) => nodes.some((node) => hasPart(node.nodeEl, id))).map((id) => ({ id, label: t(`circuits.colors.${id}`), color: of(first)?.[id] ?? toHex(SYMBOL_COLORS[id], first.nodeEl) })),
+							{
+								preview: (part, color) => nodes.forEach((node) => paint(node.nodeEl, { ...of(node), [part]: color })),
+								commit: (part, color) => save((now) => ({ ...now, [part]: color })),
+								reset: {
+									label: t("effects.colors.reset"),
+									run: () => {
+										save(() => undefined);
+										fill();
+									},
+								},
+							},
+						);
+					};
+					fill();
+				},
+				() => flush(),
+			);
+		};
+		ctx.addMenuButton({ id: "symbol-colors", icon: "paint-bucket", tooltip: () => t("circuits.colors"), order: 15, command: false, isVisible: (selection) => !!symbolsIn(selection)?.length, onClick: ({ canvas, selection, buttonEl }) => editColors(canvas, symbolsIn(selection) ?? [], buttonEl) });
+		canvasCommand(ctx, { id: "colors", name: t("circuits.colors"), icon: "paint-bucket", writable: true, can: (canvas) => !!symbolsIn([...canvas.selection])?.length }, (canvas) =>
+			editColors(canvas, symbolsIn([...canvas.selection]) ?? [], canvas.menu.menuEl.querySelector<HTMLElement>(".opc-menu-symbol-colors") ?? canvas.menu.menuEl),
+		);
+
 		const partsOn = (canvas: CanvasLike) => [...canvas.nodes.values()].flatMap((node) => (node.nodeEl.hasClass("opc-page-hidden") ? [] : (symbolOf(node) ?? [])));
 		const listParts = (canvas: CanvasLike) => {
 			const rows = partsRows(partsOn(canvas));
@@ -461,6 +524,7 @@ export const circuitsModule = defineModule({
 		const clear = (node: CanvasNodeLike) => {
 			if (!symbols.delete(node) && !node.nodeEl.hasClass("opc-symbol")) return;
 			node.nodeEl.removeClasses(["opc-symbol", "opc-joint"]);
+			paint(node.nodeEl, undefined);
 			node.nodeEl.querySelector(":scope > .opc-symbol-marks")?.remove();
 		};
 
@@ -471,6 +535,7 @@ export const circuitsModule = defineModule({
 				symbols.add(node);
 				node.nodeEl.addClass("opc-symbol");
 				node.nodeEl.toggleClass("opc-joint", !!symbol.joint);
+				paint(node.nodeEl, extra.symbolColors);
 				checkSoon(node.canvas);
 				const drawn = JSON.stringify([symbol.pins, symbol.w, symbol.h, symbol.label, symbol.value]);
 				let marks = node.nodeEl.querySelector<HTMLElement>(":scope > .opc-symbol-marks");

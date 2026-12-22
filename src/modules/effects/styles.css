@@ -5,22 +5,24 @@ body.opc-mod-effects :is(.canvas-node, .canvas-edges g) {
 body.opc-mod-effects :is(.canvas-node, .canvas-edges g).is-themed {
 	--opc-glow: var(--canvas-color);
 }
-body.opc-mod-effects .canvas-node[data-opc-effect][data-opc-effect][data-opc-effect="glow"] > .canvas-node-container,
+body.opc-mod-effects .canvas-node[data-opc-effect][data-opc-effect][data-opc-effect="glow"] > .canvas-node-container {
+	box-shadow: 0 0 22px 4px color-mix(in srgb, var(--opc-fx1, var(--opc-glow)) 60%, transparent);
+}
 body.opc-mod-effects.opc-hover-glow .canvas-node:not(.canvas-node-group):hover .canvas-node-container {
 	box-shadow: 0 0 22px 4px color-mix(in srgb, var(--opc-glow) 60%, transparent);
 }
 body.opc-mod-effects .canvas-node[data-opc-effect][data-opc-effect][data-opc-effect="neon"] > .canvas-node-container {
-	border-color: var(--opc-glow);
-	box-shadow: 0 0 6px var(--opc-glow), 0 0 18px color-mix(in srgb, var(--opc-glow) 75%, transparent), inset 0 0 10px color-mix(in srgb, var(--opc-glow) 45%, transparent);
+	border-color: var(--opc-fx1, var(--opc-glow));
+	box-shadow: 0 0 6px var(--opc-fx2, var(--opc-glow)), 0 0 18px color-mix(in srgb, var(--opc-fx2, var(--opc-glow)) 75%, transparent), inset 0 0 10px color-mix(in srgb, var(--opc-fx3, var(--opc-glow)) 45%, transparent);
 }
 body.opc-mod-effects .canvas-node[data-opc-effect][data-opc-effect][data-opc-effect="shadow"] > .canvas-node-container {
-	box-shadow: 0 14px 32px rgba(0, 0, 0, 0.35), 0 4px 10px rgba(0, 0, 0, 0.25);
+	box-shadow: 0 14px 32px color-mix(in srgb, var(--opc-fx1, #000000) 35%, transparent), 0 4px 10px color-mix(in srgb, var(--opc-fx1, #000000) 25%, transparent);
 }
 body.opc-mod-effects .canvas-node[data-opc-effect][data-opc-effect][data-opc-effect="glass"] > .canvas-node-container {
-	background-color: color-mix(in srgb, var(--opc-glow) 14%, transparent);
+	background-color: color-mix(in srgb, var(--opc-fx1, var(--opc-glow)) 14%, transparent);
 	backdrop-filter: blur(10px) saturate(1.4);
-	border-color: rgba(255, 255, 255, 0.35);
-	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+	border-color: color-mix(in srgb, var(--opc-fx2, #ffffff) 35%, transparent);
+	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18), inset 0 1px 0 color-mix(in srgb, var(--opc-fx2, #ffffff) 35%, transparent);
 }
 body.opc-mod-effects .canvas-node[data-opc-effect="glass"] :is(.canvas-node-content, .markdown-embed, .markdown-preview-view) {
 	background-color: transparent;
@@ -30,7 +32,7 @@ body.opc-mod-effects .canvas-node[data-opc-effect="aurora"]::before {
 	position: absolute;
 	inset: -5px;
 	border-radius: calc(var(--canvas-node-radius, 8px) + 5px);
-	background: linear-gradient(90deg, #ff5f8f, #ffb84d, #4dd9a6, #4d9fff, #b56cff, #ff5f8f) 0 0 / 300% 100%;
+	background: linear-gradient(90deg, var(--opc-fx1, #ff5f8f), var(--opc-fx2, #ffb84d), var(--opc-fx3, #4dd9a6), var(--opc-fx4, #4d9fff), var(--opc-fx5, #b56cff), var(--opc-fx1, #ff5f8f)) 0 0 / 300% 100%;
 	filter: blur(5px);
 	animation: opc-aurora 8s linear infinite;
 	pointer-events: none;
@@ -40,7 +42,7 @@ body.opc-mod-effects .canvas-node[data-opc-effect="pulse"]::before {
 	position: absolute;
 	inset: -3px;
 	border-radius: calc(var(--canvas-node-radius, 8px) + 3px);
-	box-shadow: 0 0 20px 6px color-mix(in srgb, var(--opc-glow) 80%, transparent);
+	box-shadow: 0 0 20px 6px color-mix(in srgb, var(--opc-fx1, var(--opc-glow)) 80%, transparent);
 	animation: opc-pulse 2.2s ease-in-out infinite;
 	pointer-events: none;
 }
@@ -55,20 +57,20 @@ body.opc-mod-effects .canvas-node[data-opc-effect][data-opc-shape]::before {
 	content: none;
 }
 body.opc-mod-effects .canvas-node[data-opc-effect="glow"] > svg.opc-shape {
-	filter: drop-shadow(0 0 10px var(--opc-glow));
+	filter: drop-shadow(0 0 10px var(--opc-fx1, var(--opc-glow)));
 }
 body.opc-mod-effects .canvas-node[data-opc-effect="neon"] > svg.opc-shape {
-	filter: drop-shadow(0 0 3px var(--opc-glow)) drop-shadow(0 0 9px var(--opc-glow));
+	filter: drop-shadow(0 0 3px var(--opc-fx1, var(--opc-glow))) drop-shadow(0 0 9px var(--opc-fx2, var(--opc-glow)));
 }
 body.opc-mod-effects .canvas-node[data-opc-effect="shadow"] > svg.opc-shape {
-	filter: drop-shadow(0 12px 14px rgba(0, 0, 0, 0.4));
+	filter: drop-shadow(0 12px 14px color-mix(in srgb, var(--opc-fx1, #000000) 40%, transparent));
 }
 body.opc-mod-effects .canvas-node[data-opc-effect="glass"] > svg.opc-shape {
 	opacity: 0.6;
 	filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.2));
 }
 body.opc-mod-effects .canvas-node:is([data-opc-effect="aurora"], [data-opc-effect="pulse"]) > svg.opc-shape {
-	filter: drop-shadow(0 0 10px var(--opc-glow));
+	filter: drop-shadow(0 0 10px var(--opc-fx1, var(--opc-glow)));
 	animation: opc-shape-pulse 2.2s ease-in-out infinite;
 }
 body.opc-mod-effects .canvas-node[data-opc-effect="aurora"] > svg.opc-shape {
@@ -76,25 +78,25 @@ body.opc-mod-effects .canvas-node[data-opc-effect="aurora"] > svg.opc-shape {
 }
 @keyframes opc-shape-pulse {
 	50% {
-		filter: drop-shadow(0 0 1px var(--opc-glow));
+		filter: drop-shadow(0 0 1px var(--opc-fx1, var(--opc-glow)));
 	}
 }
 @keyframes opc-shape-aurora {
 	0%,
 	100% {
-		filter: drop-shadow(0 0 9px #ff5f8f);
+		filter: drop-shadow(0 0 9px var(--opc-fx1, #ff5f8f));
 	}
 	20% {
-		filter: drop-shadow(0 0 9px #ffb84d);
+		filter: drop-shadow(0 0 9px var(--opc-fx2, #ffb84d));
 	}
 	40% {
-		filter: drop-shadow(0 0 9px #4dd9a6);
+		filter: drop-shadow(0 0 9px var(--opc-fx3, #4dd9a6));
 	}
 	60% {
-		filter: drop-shadow(0 0 9px #4d9fff);
+		filter: drop-shadow(0 0 9px var(--opc-fx4, #4d9fff));
 	}
 	80% {
-		filter: drop-shadow(0 0 9px #b56cff);
+		filter: drop-shadow(0 0 9px var(--opc-fx5, #b56cff));
 	}
 }
 @keyframes opc-aurora {
@@ -109,7 +111,7 @@ body.opc-mod-effects .canvas-node[data-opc-effect="aurora"] > svg.opc-shape {
 }
 body.opc-mod-effects .canvas-edges path.opc-flow {
 	fill: none;
-	stroke: var(--opc-glow);
+	stroke: var(--opc-fx1, var(--opc-glow));
 	pointer-events: none;
 	stroke-linecap: round;
 	animation: opc-flow 1.4s linear infinite;
@@ -119,7 +121,7 @@ body.opc-mod-effects .canvas-edges path.opc-flow.mod-dots {
 	stroke-dasharray: 0 40;
 }
 body.opc-mod-effects .canvas-edges path.opc-flow.mod-dashes {
-	stroke: var(--background-primary);
+	stroke: var(--opc-fx1, var(--background-primary));
 	stroke-width: calc(2px * var(--zoom-multiplier));
 	stroke-dasharray: 10 30;
 }

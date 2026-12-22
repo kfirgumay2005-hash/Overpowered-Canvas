@@ -36,6 +36,8 @@ import {
 	type Point,
 	type QuerySpec,
 	type StickyData,
+	type PartColors,
+	type SymbolColors,
 	type SymbolInfo,
 	type SymbolPin,
 	type Stroke,
@@ -248,6 +250,7 @@ const webAddress: Sanitizer<string> = (raw) => (typeof raw === "string" && /^htt
 const linkPreview = objectOf<LinkPreview>({ title: nonEmptyStr, description: nonEmptyStr, site: nonEmptyStr, image: webAddress }, { required: ["title"] });
 const savedView = objectOf<SavedView>({ id: nonEmptyStr, name: nonEmptyStr, x: finite, y: finite, zoom: finite, page: nonEmptyStr }, { required: ["id", "name", "x", "y", "zoom"] });
 const hexColor: Sanitizer<string> = (raw) => (typeof raw === "string" && /^#[0-9a-f]{6}$/i.test(raw) ? raw : undefined);
+const partColors = objectOf<PartColors>({ 1: hexColor, 2: hexColor, 3: hexColor, 4: hexColor, 5: hexColor });
 const background = objectOf<BoardBackground>({ color: hexColor, image: nonEmptyStr, fit: oneOf(BACKGROUND_FITS), opacity: unit });
 
 const symbolPin: Sanitizer<SymbolPin> = (raw) => {
@@ -346,6 +349,8 @@ export const NODE_SHAPE: Shape<OpcNode> = {
 	smartGroup: nonEmptyStr,
 	comments: arrayOf(comment, { min: 1 }),
 	effect: oneOf(CARD_EFFECTS),
+	effectColors: partColors,
+	symbolColors: objectOf<SymbolColors>({ lines: hexColor, body: hexColor, names: hexColor, numbers: hexColor, label: hexColor }),
 	live: oneOf(["daily"] as const),
 	preview: linkPreview,
 	partsList: bool,
@@ -370,6 +375,7 @@ export const EDGE_SHAPE: Shape<OpcEdge> = {
 	bent: bool,
 	pins: objectOf<{ from?: string; to?: string }>({ from: nonEmptyStr, to: nonEmptyStr }),
 	flow: oneOf(EDGE_FLOWS),
+	flowColors: partColors,
 };
 
 export const readRoot: Sanitizer<OpcRoot> = objectOf(ROOT_SHAPE, { required: ["v"] });

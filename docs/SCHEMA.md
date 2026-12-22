@@ -131,6 +131,8 @@ interface OpcNode {
   comments?: { id: string; text: string; created: number; author?: string; done?: boolean;
     replies?: { id: string; text: string; created: number; author?: string }[] }[];  // created = Unix ms
   effect?: "glow" | "neon" | "shadow" | "glass" | "aurora" | "pulse";
+  effectColors?: { "1"?: string; … "5"?: string };  // "#rrggbb" of its parts; absent: its own colors
+  symbolColors?: { lines?, body?, names?, numbers?, label?: string };  // "#rrggbb", of a circuit symbol
   live?: "daily";                         // a note card that always shows today's daily note
   preview?: { title: string; description?: string; site?: string; image?: string };
                                           // link cards: shown instead of the live page; image = https address
@@ -161,6 +163,7 @@ interface OpcEdge {
   auto?: boolean;                         // made by auto-edges from a frontmatter property
   bent?: boolean;                         // `route` was set by auto layout (no clear side); a later layout may clear it
   flow?: "dots" | "dashes";               // moving marks along the edge, in its direction
+  flowColors?: { "1"?: string };          // "#rrggbb"
 }
 
 interface Stroke {

@@ -148,3 +148,23 @@ body.opc-mod-circuits .opc-joint .canvas-node-container {
 	clip-path: circle(11px);
 	pointer-events: auto;
 }
+/* The user's colors, over the ones written in the drawing (see drawSymbol). */
+body.opc-mod-circuits .opc-symbol-own-lines .opc-icon-drawing [stroke="#c25450"] {
+	stroke: var(--opc-symbol-lines);
+}
+body.opc-mod-circuits .opc-symbol-own-lines .opc-icon-drawing [fill="#c25450"]:not(text, [fill-opacity]) {
+	fill: var(--opc-symbol-lines);
+}
+body.opc-mod-circuits .opc-symbol-own-body .opc-icon-drawing [fill="#c25450"][fill-opacity] {
+	fill: var(--opc-symbol-body);
+	fill-opacity: 1;
+}
+body.opc-mod-circuits .opc-symbol-own-names .opc-icon-drawing text[fill="#2f9494"] {
+	fill: var(--opc-symbol-names);
+}
+body.opc-mod-circuits .opc-symbol-own-numbers .opc-icon-drawing text[fill="#c25450"] {
+	fill: var(--opc-symbol-numbers);
+}
+body.opc-mod-circuits .opc-symbol-own-label :is(.opc-symbol-label, .opc-symbol-value) {
+	color: var(--opc-symbol-label);
+}

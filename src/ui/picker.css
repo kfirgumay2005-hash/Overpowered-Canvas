@@ -127,3 +127,40 @@
 		inset: 5px;
 	}
 }
+
+/* Colors of the parts of an effect or a symbol. */
+.opc-swatches {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--size-4-2);
+	align-items: center;
+	padding: var(--size-4-1);
+}
+.opc-swatch {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	align-items: center;
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+}
+.opc-swatch input[type="color"] {
+	width: 30px;
+	height: 30px;
+	cursor: pointer;
+}
+.opc-effect-colors {
+	/* The same height for every effect: nothing jumps while pointing at them. */
+	min-height: 86px;
+	border-top: 1px solid var(--background-modifier-border);
+	margin-top: var(--size-4-1);
+}
+.opc-effect-hint {
+	max-width: 230px;
+	padding: var(--size-4-2);
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+}
+.opc-picker-item.is-pointed:not(.is-active) {
+	background-color: var(--background-modifier-hover);
+}

@@ -2,6 +2,7 @@
  * The tutorials. Each builds a small demo board and walks through a feature with tasks that are
  * checked on the live board; "Show me" does the task for the user, on the same board.
  */
+import { closePicker } from "../ui/picker";
 import type { CanvasEdgeData, CanvasFileData, CanvasNodeData } from "../data/json-canvas";
 import { SCHEMA_KEY, type LayerInfo, type OpcEdge, type OpcNode, type OpcRoot, type ShapeName } from "../data/schema";
 import { builtinTemplate } from "../modules/board-templates/builtins";
@@ -5155,12 +5156,16 @@ const PRACTICE_STAR = `<svg xmlns="http://www.w3.org/2000/svg" width="300" heigh
 const starName = (t: TutorialRuntime["t"]) => `${fileSafe(t("tut.looks.file"))}.svg`;
 const BACKGROUND_DIALOG = ".opc-background-modal";
 
+/** The colors are in the same panel: the step waits until the user is done with them. */
+const effectsOpen = () => !!activeDocument.querySelector(".opc-picker .opc-effect-colors");
+
 const looks: TutorialDefinition = {
 	id: "looks",
-	icon: "sparkles",
+	icon: "blend",
 	title: "tut.looks.title",
 	summary: "tut.looks.summary",
 	modules: ["effects", "board-background", "stickers"],
+	restoreSettings: [{ module: "effects", key: "colors" }],
 	files: (t) => [{ path: starName(t), content: PRACTICE_STAR }],
 	board: (t, folder) => ({
 		nodes: [
@@ -5180,12 +5185,21 @@ const looks: TutorialDefinition = {
 			focus: ["lk-a"],
 			target: ".opc-menu-effects",
 			enter: (rt) => rt.select(["lk-a"]),
-			check: (rt) => !!rt.extra("lk-a").effect,
+			check: (rt) => !!rt.extra("lk-a").effect && !effectsOpen(),
 			demo: async (rt) => {
 				await selectSlowly(rt, ["lk-a"]);
 				pressMenu(rt, "effects");
 				await rt.wait(900);
 				activeDocument.querySelector<HTMLElement>('.opc-picker [data-id="card:glow"]')?.click();
+				await rt.wait(700);
+				const input = activeDocument.querySelector<HTMLInputElement>(".opc-picker .opc-swatch input");
+				if (input) {
+					input.value = "#ff8c00";
+					input.dispatchEvent(new Event("input", { bubbles: true }));
+					input.dispatchEvent(new Event("change", { bubbles: true }));
+				}
+				await rt.wait(700);
+				closePicker();
 			},
 		},
 		{
@@ -5195,12 +5209,14 @@ const looks: TutorialDefinition = {
 			touch: "tut.looks.s2.touch",
 			target: ".opc-menu-effects",
 			enter: (rt) => rt.select(["lk-e"]),
-			check: (rt) => !!rt.edgeExtra("lk-e").flow,
+			check: (rt) => !!rt.edgeExtra("lk-e").flow && !effectsOpen(),
 			demo: async (rt) => {
 				await selectSlowly(rt, ["lk-e"]);
 				pressMenu(rt, "effects");
 				await rt.wait(900);
 				activeDocument.querySelector<HTMLElement>('.opc-picker [data-id="edge:dots"]')?.click();
+				await rt.wait(700);
+				closePicker();
 			},
 		},
 		{

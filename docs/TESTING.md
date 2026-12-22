@@ -745,7 +745,8 @@ Automated runtime checks of every item below were run in an isolated Obsidian 1.
 3. **Filter:** by color, by tag, linked to a card; dim and hide (setting); × restores everything, the
    file is unchanged. Saved views across pages. A pinned card stays over other tabs, drags and resizes.
 4. **Looks:** every effect on a plain, colored, dashed and shaped card; dots follow a moved arrow;
-   reduced motion stops them. Background color and picture. Sticker from the folder and from a card.
+   reduced motion stops them. Point at an effect: a color for each part, seen at once, one undo step each; the arrow
+   brings the original ones back. Background color and picture. Sticker from the folder and from a card.
 5. **Boards from notes:** from a note, from a folder, *Add linked notes* on a board with cards around
    (nothing overlaps). Today's note card after midnight. Mermaid out, back in: same boxes and labels.
 6. **Export:** all six formats of a right-to-left map; open the results in a browser, PowerPoint and Word.
@@ -827,3 +828,4 @@ Automated runtime checks of every item below were run in an isolated Obsidian 1.
 15. Press, drag and select symbols many times: they never blink.
 16. KiCad tab → **Basic libraries** (also on iPad): six libraries. **From KiCad on this computer** (computers only): a
     list with the common ones checked; without KiCad a notice says what to do.
+17. Paint bucket in the toolbar of a symbol (or several): lines, body, pin names, numbers, label. Turning keeps them.
