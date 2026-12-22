@@ -1,6 +1,6 @@
 /** The list of languages in the settings, narrowed by typing. */
 import { SuggestModal, type App } from "obsidian";
-import { BUILT_IN, DOWNLOADS, type DownloadLocale, type LanguageSetting, type Locale, type Translate } from "../i18n";
+import { DOWNLOADS, type DownloadLocale, type LanguageSetting, type Locale, type Translate } from "../i18n";
 import { matches, normalize, queryWords } from "./search";
 
 export interface LanguageChoice {
@@ -26,16 +26,17 @@ export function languageChoices(t: Translate, locale: Locale): LanguageChoice[] 
 		label,
 		search: normalize([label, id, ...(id === "auto" ? [] : [nameIn("en", id), nameIn(id, id)])].join(" ")),
 	});
-	return [
-		choice("auto", t("settings.language.auto")),
-		...BUILT_IN.map((id) => choice(id, t(`settings.language.${id}`))),
-		...(Object.keys(DOWNLOADS) as DownloadLocale[]).map((id) => {
-			const found = nameIn(locale, id);
-			const name = found.charAt(0).toLocaleUpperCase(locale) + found.slice(1);
-			const own = DOWNLOADS[id];
-			return choice(id, !name || own.toLowerCase().startsWith(name.toLowerCase()) ? own : `${name} (${own})`);
-		}),
+	const named = (id: Exclude<Locale, "en" | "zh" | "ja" | "hi" | "ru">, own: string) => {
+		const found = nameIn(locale, id);
+		const name = found.charAt(0).toLocaleUpperCase(locale) + found.slice(1);
+		return choice(id, !name || own.toLowerCase().startsWith(name.toLowerCase()) ? own : `${name} (${own})`);
+	};
+	const languages = [
+		...(["en", "zh", "ja", "hi", "ru"] as const).map((id) => choice(id, t(`settings.language.${id}`))),
+		named("en-GB", "English (UK)"),
+		...(Object.keys(DOWNLOADS) as DownloadLocale[]).map((id) => named(id, DOWNLOADS[id])),
 	];
+	return [choice("auto", t("settings.language.auto")), ...languages.sort((a, b) => a.label.localeCompare(b.label, locale))];
 }
 
 export function findLanguages(choices: readonly LanguageChoice[], query: string): LanguageChoice[] {

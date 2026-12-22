@@ -5,6 +5,7 @@
  * `languages/`: where the plugin folder is a clone of the repository, those are the source files.
  */
 import { requestUrl, type App } from "obsidian";
+import { addObsidianTexts, obsidianPart, type ObsidianTexts } from "./obsidian-texts";
 import { addLocale, cleanTable, type DownloadLocale, type LocaleTable } from "./index";
 
 const FOLDER = "downloaded-languages";
@@ -33,7 +34,7 @@ export class LanguageFiles {
 			const file = JSON.parse(await adapter.read(this.path(locale))) as { version?: unknown; texts?: unknown } | null;
 			const table = cleanTable(file?.texts);
 			if (!table) return false;
-			this.use(locale, table, typeof file?.version === "string" ? file.version : "");
+			this.use(locale, table, obsidianPart(file?.texts), typeof file?.version === "string" ? file.version : "");
 			return true;
 		} catch {
 			// Half written, or not readable: it can be downloaded again.
@@ -47,13 +48,14 @@ export class LanguageFiles {
 
 	/** Throws when there is no connection or no such file. */
 	async download(locale: DownloadLocale): Promise<void> {
-		const table = cleanTable(await this.fetch(locale));
+		const raw = await this.fetch(locale);
+		const table = cleanTable(raw);
 		if (!table) throw new Error(`Not a language file: ${locale}`);
 		const { adapter } = this.app.vault;
 		const folder = `${this.pluginDir}/${FOLDER}`;
 		if (!(await adapter.exists(folder))) await adapter.mkdir(folder);
-		await adapter.write(this.path(locale), JSON.stringify({ version: this.version, texts: table }));
-		this.use(locale, table, this.version);
+		await adapter.write(this.path(locale), JSON.stringify({ version: this.version, texts: raw }));
+		this.use(locale, table, obsidianPart(raw), this.version);
 	}
 
 	private async fetch(locale: DownloadLocale): Promise<unknown> {
@@ -66,8 +68,9 @@ export class LanguageFiles {
 		}
 	}
 
-	private use(locale: DownloadLocale, table: LocaleTable, version: string): void {
+	private use(locale: DownloadLocale, table: LocaleTable, obsidian: ObsidianTexts, version: string): void {
 		addLocale(locale, table);
+		addObsidianTexts(locale, obsidian);
 		this.versions.set(locale, version);
 	}
 }

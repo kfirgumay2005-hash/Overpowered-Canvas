@@ -50,7 +50,7 @@ describe("tutorial catalog", () => {
 	});
 
 	for (const locale of LOCALE_IDS) {
-		if (isDownload(locale)) addLocale(locale, languages[locale]);
+		if (isDownload(locale)) addLocale(locale, languages[locale] ?? {});
 		const t = createTranslator(locale);
 		for (const def of TUTORIALS) {
 			it(`${def.id} builds a valid board in ${locale}`, () => {

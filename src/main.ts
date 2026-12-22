@@ -14,6 +14,7 @@ import { createCanvasDataApi, type CanvasDataApi } from "./data/access";
 import { SCHEMA_VERSION } from "./data/schema";
 import { createTranslator, hasLocale, isDownload, isRtl, resolveLocale, type LanguageSetting, type Translate } from "./i18n";
 import { LanguageFiles } from "./i18n/downloads";
+import { ObsidianTextSwitch } from "./i18n/obsidian-texts";
 import type { CanvasLike } from "./internals/types";
 import { MODULES } from "./modules/registry";
 import { moveFilesFolder } from "./settings/files-folder";
@@ -40,6 +41,7 @@ export default class OverpoweredCanvasPlugin extends Plugin {
 	hooks!: CanvasHooks;
 	private translate!: Translate;
 	private languages!: LanguageFiles;
+	private readonly obsidianTexts = new ObsidianTextSwitch(() => this.hooks?.canvases() ?? []);
 	private readOnlyWarned = new WeakSet<CanvasLike>();
 	/** Shows or hides the dot on every tutorials button. */
 	private refreshNews: () => void = () => {};
@@ -51,7 +53,10 @@ export default class OverpoweredCanvasPlugin extends Plugin {
 		this.settings = sanitizeSettings(stored);
 		this.languages = new LanguageFiles(this.app, this.manifest.dir ?? `${this.app.vault.configDir}/plugins/${this.manifest.id}`, this.manifest.version);
 		await this.loadLanguage();
-		this.register(() => this.turnText(false));
+		this.register(() => {
+			this.turnText(false);
+			this.obsidianTexts.stop();
+		});
 		this.app.workspace.onLayoutReady(() => void this.updateLanguage());
 		const releaseEmbeds = holdEarlyEmbeds(this.app, this.patcher);
 		this.register(releaseEmbeds);
@@ -103,7 +108,13 @@ export default class OverpoweredCanvasPlugin extends Plugin {
 
 		// Long canvas menus stay reachable down to their last item.
 		const workspace = this.app.workspace as unknown as { on(name: string, cb: (menu: Menu) => void): EventRef };
-		for (const name of ["canvas:node-menu", "canvas:edge-menu", "canvas:selection-menu"]) this.registerEvent(workspace.on(name, (menu) => fitMenu(menu)));
+		for (const name of ["canvas:node-menu", "canvas:edge-menu", "canvas:selection-menu"]) this.registerEvent(
+				workspace.on(name, (menu) => {
+					fitMenu(menu);
+					this.obsidianTexts.contextMenu(menu);
+				}),
+			);
+		this.register(hooks.on("menu-render", (menu) => this.obsidianTexts.cardMenu(menu.menuEl)));
 
 		// The Shortcuts window: a command, the help button of every canvas, the settings.
 		this.addCommand({ id: "shortcuts", name: this.translate("shortcuts.title"), icon: "keyboard", callback: () => this.openShortcuts() });
@@ -116,6 +127,12 @@ export default class OverpoweredCanvasPlugin extends Plugin {
 			),
 		);
 
+		this.register(
+			tracker.subscribe((canvas) => {
+				this.obsidianTexts.opened(canvas);
+				return () => {};
+			}),
+		);
 		const tutorials = this.setupTutorials(tracker, data, history, hooks, !stored);
 		this.addSettingTab(
 			new OpcSettingTab(this.app, this, {
@@ -287,6 +304,7 @@ export default class OverpoweredCanvasPlugin extends Plugin {
 		const locale = resolveLocale(language, getLanguage());
 		this.translate = createTranslator(locale);
 		this.turnText(isRtl(locale) && hasLocale(locale));
+		void this.obsidianTexts.use(language !== "auto" && hasLocale(locale) ? locale : null);
 		configureDebug(this.settings.debug, this.translate);
 	}
 

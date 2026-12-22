@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { addLocale, cleanTable, createTranslator, hasLocale, interpolate, isDownload, LOCALE_IDS, localeTable, resolveLocale, type LocaleTable } from "./index";
+import { addLocale, cleanTable, createTranslator, hasLocale, interpolate, isDownload, LOCALE_IDS, localeTable, resolveLocale, toBritish, type LocaleTable } from "./index";
 import { en, type I18nKey } from "./locales/en";
 import { ja } from "./locales/ja";
+import { hi as obsidianHi } from "./locales/obsidian-hi";
+import { obsidianPart } from "./obsidian-texts";
 import { languages } from "../testing/languages";
 
 describe("resolveLocale", () => {
@@ -11,11 +13,18 @@ describe("resolveLocale", () => {
 	});
 	it("follows Obsidian's language in auto mode", () => {
 		expect(resolveLocale("auto", "zh")).toBe("zh");
-		expect(resolveLocale("auto", "zh-TW")).toBe("zh");
+		expect(resolveLocale("auto", "zh-TW")).toBe("zh-TW");
+		expect(resolveLocale("auto", "zh-CN")).toBe("zh");
+		expect(resolveLocale("auto", "en-GB")).toBe("en-GB");
+		expect(resolveLocale("auto", "es-MX")).toBe("es-MX");
+		expect(resolveLocale("auto", "es-AR")).toBe("es");
+		expect(resolveLocale("auto", "pt")).toBe("pt");
+		expect(resolveLocale("auto", "nb")).toBe("no");
+		expect(resolveLocale("auto", "sr")).toBe("sr-Latn");
 		expect(resolveLocale("auto", "ru")).toBe("ru");
-		expect(resolveLocale("auto", "pt-BR")).toBe("pt");
+		expect(resolveLocale("auto", "pt-BR")).toBe("pt-BR");
 		expect(resolveLocale("auto", "he")).toBe("he");
-		expect(resolveLocale("auto", "nl")).toBe("en");
+		expect(resolveLocale("auto", "fa")).toBe("en");
 		expect(resolveLocale("auto", "")).toBe("en");
 	});
 });
@@ -42,14 +51,28 @@ describe("languages", () => {
 
 	for (const locale of LOCALE_IDS) {
 		it(`${locale} has every text, with the same placeholders`, () => {
-			const table: LocaleTable = isDownload(locale) ? languages[locale] : localeTable(locale);
-			expect(Object.keys(table).sort()).toEqual([...keys].sort());
+			const table: LocaleTable = (isDownload(locale) ? languages[locale] : localeTable(locale)) ?? {};
+			expect(Object.keys(table).filter((key) => !key.startsWith("obsidian:")).sort()).toEqual([...keys].sort());
 			for (const key of keys) {
 				expect(table[key], key).toBeTruthy();
 				expect(names(table[key]!), key).toEqual(names(en[key]));
 			}
 		});
 	}
+
+	// Obsidian has no translation for these: our files hold its canvas texts too.
+	for (const locale of ["et", "eu", "hr", "lt", "sl"] as const) {
+		it(`${locale} has Obsidian's own canvas texts, with the same placeholders`, () => {
+			const own = obsidianPart(languages[locale] ?? {}) ?? {};
+			const slots = (s: string) => [...s.matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1]).sort();
+			expect(Object.keys(own).sort()).toEqual(Object.keys(obsidianHi).sort());
+			for (const [key, text] of Object.entries(obsidianHi)) expect(slots(own[key]!), key).toEqual(slots(text));
+		});
+	}
+
+	it("spells British English without touching code and placeholders", () => {
+		expect(toBritish("Center the colored card `opc-color` {color}, Customize colors. A centered label, labeled")).toBe("Centre the coloured card `opc-color` {color}, Customise colours. A centred label, labelled");
+	});
 
 	it("one that isn't downloaded is in English, and in use once it is there", () => {
 		expect(hasLocale("fr")).toBe(false);

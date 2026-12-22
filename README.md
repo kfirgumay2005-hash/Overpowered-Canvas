@@ -115,6 +115,6 @@ Open or create a canvas. The new buttons are on the side bar, the bottom bar and
 
 ## Languages
 
-The plugin comes with five languages, and seven more can be downloaded, right-to-left languages among them: if Obsidian is set to one of them, it is downloaded by itself when the plugin starts. For another one, open the plugin's settings, search for it under **Interface language** and press **Download**.
+The plugin comes with five languages, and 38 more can be downloaded, right-to-left languages among them: if Obsidian is set to one of them, it is downloaded by itself when the plugin starts. For another one, open the plugin's settings, search for it under **Interface language** and press **Download**. Obsidian's own canvas buttons and menus follow the chosen language too.
 
 **Network use:** the language file comes from this repository on GitHub, and after a plugin update it is fetched again for the new version. Nothing about you or your vault is sent. To avoid the download, choose one of the five languages that come with the plugin.

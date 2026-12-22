@@ -245,4 +245,10 @@ Choices made where the spec left room. Newest section first.
   repository has the source files there.
 - **Missing texts, or no connection: English.** Never a half-translated key or an error.
 - **Right-to-left languages turn only the text**, not the layout of windows and bars (`body.opc-text-rtl`).
+- **Obsidian's own canvas texts follow the plugin's language** (`src/i18n/obsidian-texts.ts`): the canvas part of
+  Obsidian's translation in memory is replaced by the one Obsidian has for that language, read from the app itself. For
+  languages it doesn't have, our files hold these texts (`obsidian:<key>`). Nothing on disk changes, "Same as Obsidian"
+  leaves everything as it is, and if Obsidian changes how it stores them, its texts simply stay in its own language.
+- **British English is made from the English texts** (`toBritish`), so it never falls behind. Mexican Spanish, Canadian
+  French and European Portuguese are files of their own.
 - **The languages in the list have their own names**, the one exception to not naming languages.
