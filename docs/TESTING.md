@@ -815,12 +815,12 @@ Automated runtime checks of every item below were run in an isolated Obsidian 1.
    library, an empty name brings the first one back; turning a symbol of a renamed library still works.
 8. **Export**, then **Import** that `.opclib` in another vault: all libraries, with their names; again: all known.
    The import dialog lists only library files (on a computer).
-9. KiCad tab → **Hide arrow circles on symbols**: none of the four circles around a symbol, still around other cards.
+9. KiCad tab → **Hide arrow circles on symbols** (on from the start): none of the four circles around a symbol, still around other cards.
 10. iPad: Export says where in the vault the file is; Import can pick every file; resize by the corner grip; tap a pin, tap another; also with the pencil, and while the pen tool is on (it must draw, not wire).
 11. Drop a wire on the middle of another one: a dot, both halves still there, one undo step. Delete one of the three
     wires: the dot is gone and one wire is left; undo brings all back in one step. Click a dot, then drag it: it moves.
 12. The tag button: number and value in two fields. Turning keeps both. An old "R1 10k" opens as R1 and 10k.
 13. **Parts list** (KiCad tab, or the command): equal values in one row; again after a change: same card, text around the
-    table kept. **Mark unconnected pins**: orange rings, gone as soon as a wire is connected.
+    table kept. **Mark unconnected pins** (on from the start): orange rings, gone as soon as a wire is connected.
 14. Search "multiplexer" finds chips by description. Right click (or hold) an icon → star: it is under Favorites. Icons
     placed are under Recently used the next time the panel opens.

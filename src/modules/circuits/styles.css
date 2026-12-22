@@ -101,7 +101,7 @@ body.opc-mod-circuits .opc-symbol-value {
 	font-size: 0.9em;
 }
 /* Pins nothing is connected to, when the library panel's switch is on. */
-body.opc-mod-circuits .opc-show-open-pins .opc-symbol-pin.is-open {
+body.opc-mod-circuits .opc-show-open-pins .opc-symbol-pin.is-open:not(.is-on) {
 	width: 16px;
 	height: 16px;
 	border: 2.5px solid #ff8c00;

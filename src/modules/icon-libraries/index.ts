@@ -99,12 +99,12 @@ export const iconLibrariesModule = defineModule<IconLibrariesSettings>({
 	description: "iconLibraries.desc",
 	group: "drawing",
 	defaultEnabled: true,
-	defaultSettings: { tab: "excalidraw", size: null, titles: {}, white: false, noArrows: false, openPins: false, favorites: [], recent: [], names: {}, inFiles: false, originals: {} },
+	defaultSettings: { tab: "excalidraw", size: null, titles: {}, white: false, noArrows: true, openPins: true, favorites: [], recent: [], names: {}, inFiles: false, originals: {} },
 	sanitizeSettings: (raw) => {
 		const s = (raw ?? {}) as Partial<IconLibrariesSettings>;
 		const side = (n: unknown) => typeof n === "number" && Number.isFinite(n) && n > 0 && n < 1e5;
 		const size = s.size && side(s.size.width) && side(s.size.height) ? { width: s.size.width, height: s.size.height } : null;
-		return { tab: s.tab === "kicad" ? "kicad" : "excalidraw", size, titles: texts(s.titles, false), white: s.white === true, noArrows: s.noArrows === true, openPins: s.openPins === true, favorites: keys(s.favorites), recent: keys(s.recent).slice(0, RECENT_KEPT), names: texts(s.names, false), inFiles: s.inFiles === true, originals: texts(s.originals, true) };
+		return { tab: s.tab === "kicad" ? "kicad" : "excalidraw", size, titles: texts(s.titles, false), white: s.white === true, noArrows: s.noArrows !== false, openPins: s.openPins !== false, favorites: keys(s.favorites), recent: keys(s.recent).slice(0, RECENT_KEPT), names: texts(s.names, false), inFiles: s.inFiles === true, originals: texts(s.originals, true) };
 	},
 	dependsOn: ["stickers"],
 
