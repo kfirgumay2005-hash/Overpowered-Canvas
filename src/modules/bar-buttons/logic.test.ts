@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addSeen, buttonKeys, buttonLabel, emptyMenus, hiddenKey, hiddenKeys, isPopupBar, orderOf, popupFor, sanitizeBarSettings, showButton, sortKeys, type ButtonFacts } from "./logic";
+import { addSeen, buttonKeys, buttonLabel, emptyMenus, hiddenKey, hiddenKeys, isPopupBar, orderOf, popupFor, sanitizeBarSettings, showButton, sortKeys, topKeys, type ButtonFacts } from "./logic";
 
 const button = (over: Partial<ButtonFacts>): ButtonFacts => ({ classes: [], groupClasses: [], iconClasses: [], label: "", ...over });
 
@@ -21,6 +21,13 @@ describe("buttonKeys", () => {
 	});
 	it("falls back to the label and tells look-alikes apart", () => {
 		expect(buttonKeys([button({ label: "Other" }), button({ label: "Other" }), button({ iconClasses: ["lucide-x"] }), button({ iconClasses: ["lucide-x"] })])).toEqual(["Other", "Other#2", "lucide-x", "lucide-x#2"]);
+	});
+});
+
+describe("topKeys", () => {
+	it("knows our buttons, the mode button in both modes, and others by their icon", () => {
+		const b = (icon: string, over = {}) => ({ mode: false, classes: ["clickable-icon", "view-action"], iconClasses: ["svg-icon", icon], label: "x", ...over });
+		expect(topKeys([b("lucide-arrow-left-right", { classes: ["view-action", "opc-markdown-switch"] }), b("lucide-book-open", { mode: true }), b("lucide-more-vertical"), b("my-icon"), b("lucide-more-vertical")])).toEqual(["opc-markdown-switch", "mode", "lucide-more-vertical", "my-icon", "lucide-more-vertical#2"]);
 	});
 });
 

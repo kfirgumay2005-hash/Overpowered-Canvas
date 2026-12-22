@@ -1,0 +1,160 @@
+/* A board in a note: the box, its buttons and grips. */
+body.opc-mod-note-views .opc-note-view.internal-embed {
+	display: block;
+	width: auto;
+	height: auto;
+	max-width: 100%;
+	margin: var(--size-4-2) 0;
+	padding: 0;
+	border: none;
+	background: none;
+	cursor: default;
+}
+body.opc-mod-note-views .opc-note-view-box {
+	position: relative;
+	box-sizing: border-box;
+	max-width: 100%;
+	overflow: hidden;
+	border-radius: var(--radius-m);
+	background-color: var(--canvas-background);
+	box-shadow: inset 0 0 0 1px var(--background-modifier-border);
+	user-select: none;
+	-webkit-user-select: none;
+}
+body.opc-mod-note-views .opc-note-view-box::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: inherit;
+	pointer-events: none;
+}
+body.opc-mod-note-views .opc-note-view-box:is(.is-adjusting, .is-resizing)::after {
+	border-color: var(--interactive-accent);
+}
+body.opc-mod-note-views .opc-note-view-stage {
+	position: absolute;
+	inset: 0;
+	/* Cards on a board go far above the shield's z-index. */
+	isolation: isolate;
+	opacity: 0;
+	transition: opacity 120ms;
+}
+body.opc-mod-note-views .opc-note-view-box.is-open > .opc-note-view-stage,
+body.opc-mod-note-views .opc-note-view-stage.has-message {
+	opacity: 1;
+}
+body.opc-mod-note-views .opc-note-view-stage > .workspace-leaf {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	margin: 0;
+	border: none;
+	border-radius: 0;
+	box-shadow: none;
+	/* The board has its own text size, whatever the note's is. */
+	font-size: var(--font-text-size);
+	line-height: var(--line-height-normal);
+	white-space: normal;
+}
+/* Only the board itself: no title bar, buttons or bars. */
+body.opc-mod-note-views .opc-note-view-stage :is(.view-header, .canvas-controls, .canvas-card-menu, .canvas-menu-container, .canvas-help, .opc-pages-bar, .opc-collapse-toggle, .opc-branch-toggle, .canvas-node-interaction-layer) {
+	display: none !important;
+}
+body.opc-mod-note-views .opc-note-view-message {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 100%;
+	padding: var(--size-4-4);
+	color: var(--text-muted);
+	text-align: center;
+}
+body.opc-mod-note-views .opc-note-view-shield {
+	position: absolute;
+	inset: 0;
+}
+body.opc-mod-note-views .opc-note-view-box.is-adjusting > .opc-note-view-shield {
+	cursor: grab;
+	touch-action: none;
+}
+body.opc-mod-note-views .opc-note-view-box.is-adjusting > .opc-note-view-shield:active {
+	cursor: grabbing;
+}
+body.opc-mod-note-views .opc-note-view-bar {
+	position: absolute;
+	inset-block-start: var(--size-4-2);
+	inset-inline-end: var(--size-4-2);
+	display: flex;
+	gap: 2px;
+	padding: 2px;
+	border-radius: var(--radius-s);
+	background-color: var(--background-primary);
+	box-shadow: var(--shadow-s);
+	opacity: 0;
+	transition: opacity 120ms;
+}
+body.opc-mod-note-views .opc-note-view-box:is(:hover, :focus-within, .is-adjusting) > .opc-note-view-bar {
+	opacity: 1;
+}
+body.opc-mod-note-views .opc-note-view-box:not(.is-editable) .opc-note-view-move,
+body.opc-mod-note-views .opc-note-view-box:not(.is-adjusting) .opc-note-view-zoom,
+body.opc-mod-note-views .opc-note-view-box:not(.is-editable) > .opc-note-view-grip {
+	display: none;
+}
+body.opc-mod-note-views .opc-note-view-bar .is-active {
+	background-color: var(--interactive-accent);
+	color: var(--text-on-accent);
+}
+body.opc-mod-note-views .opc-note-view-grip {
+	position: absolute;
+	touch-action: none;
+}
+body.opc-mod-note-views .opc-note-view-grip.mod-end {
+	inset-block: 0;
+	inset-inline-end: 0;
+	width: 8px;
+	cursor: ew-resize;
+}
+body.opc-mod-note-views .opc-note-view-grip.mod-bottom {
+	inset-inline: 0;
+	inset-block-end: 0;
+	height: 8px;
+	cursor: ns-resize;
+}
+body.opc-mod-note-views .opc-note-view-grip.mod-corner {
+	inset-block-end: 0;
+	inset-inline-end: 0;
+	width: 22px;
+	height: 22px;
+	cursor: nwse-resize;
+	opacity: 0;
+	transition: opacity 120ms;
+}
+body.opc-mod-note-views .opc-note-view-grip.mod-corner:dir(rtl) {
+	cursor: nesw-resize;
+}
+body.opc-mod-note-views .opc-note-view-grip.mod-corner::after {
+	content: "";
+	position: absolute;
+	inset-block-end: 5px;
+	inset-inline-end: 5px;
+	width: 9px;
+	height: 9px;
+	border: solid var(--text-muted);
+	border-width: 0;
+	border-block-end-width: 2px;
+	border-inline-end-width: 2px;
+}
+body.opc-mod-note-views .opc-note-view-box:is(:hover, .is-resizing) > .opc-note-view-grip.mod-corner {
+	opacity: 1;
+}
+/* No pointer to hover with: always there, and large enough for a finger. */
+body.is-mobile.opc-mod-note-views .opc-note-view-box > :is(.opc-note-view-bar, .opc-note-view-grip.mod-corner) {
+	opacity: 1;
+}
+body.is-mobile.opc-mod-note-views .opc-note-view-grip.mod-corner {
+	width: 36px;
+	height: 36px;
+}

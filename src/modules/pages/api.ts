@@ -28,6 +28,8 @@ export interface PagesApi {
 	refreshIndex(): void;
 	/** Runs `fn` (an import that set each card's page itself): new cards keep the page they have. */
 	keepingPages<T>(fn: () => T): T;
+	/** Shows `page` in a board inside a note: nothing is remembered for the file. */
+	fix(canvas: CanvasLike, page: string): void;
 	/** Shows `page` in this view (as the index does). */
 	show(canvas: CanvasLike, page: string): void;
 	/**

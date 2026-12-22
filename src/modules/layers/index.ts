@@ -327,6 +327,7 @@ export const layersModule = defineModule({
 	description: "layers.desc",
 	group: "nodes",
 	defaultEnabled: true,
+	guests: true,
 	defaultSettings: {},
 	overlapsWith: ["advanced-canvas"],
 

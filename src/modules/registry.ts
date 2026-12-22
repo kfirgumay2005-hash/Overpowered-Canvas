@@ -81,6 +81,8 @@ import { savedViewsModule } from "./saved-views";
 import { pinnedCardsModule } from "./pinned-cards";
 import { stickersModule } from "./stickers";
 import { removedCardsModule } from "./removed-cards";
+import { iconLibrariesModule } from "./icon-libraries";
+import { noteViewsModule } from "./note-views";
 
 /** Every feature module, in display order within its settings group. */
 export const MODULES: readonly AnyModule[] = [
@@ -113,6 +115,7 @@ export const MODULES: readonly AnyModule[] = [
 	notePicksModule,
 	autoLinkModule,
 	nodeLinksModule,
+	noteViewsModule,
 	canvasSearchModule,
 	readonlyPlusModule,
 	imageExportModule,
@@ -147,6 +150,7 @@ export const MODULES: readonly AnyModule[] = [
 	shapesModule,
 	stickyNotesModule,
 	stickersModule,
+	iconLibrariesModule,
 	floatingTextModule,
 	infiniteLinesModule,
 	imageCropModule,

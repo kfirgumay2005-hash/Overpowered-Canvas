@@ -23,13 +23,14 @@ import { viewMemory } from "../../core/view-memory";
 import { buildStructure, childOrderOf } from "./structure";
 import { TUTORIAL_KEY } from "../../tutorials/runner";
 import { logError } from "../../core/log";
+import { switchButtonHost, type SwitchButtonMode } from "./api";
 
 interface CanvasMarkdownSettings {
 	indent: "tab" | "4" | "2";
 	layout: MapLayout;
 	pasteOutlines: boolean;
 	/** Where the switch button shows in the view header. */
-	button: "all" | "canvas" | "off";
+	button: SwitchButtonMode;
 	/** Where a note's canvas data is kept: a separate file (clean note) or inside the note. */
 	storage: "file" | "note";
 	/** A canvas with pages becomes a note with pages (one at a time), or one long note. */
@@ -627,6 +628,11 @@ export const canvasMarkdownModule = defineModule<CanvasMarkdownSettings>({
 		ctx.registerEvent(app.workspace.on("layout-change", refreshButtons));
 		ctx.registerEvent(app.workspace.on("active-leaf-change", refreshButtons));
 		ctx.onSettingsChange((next, prev) => next.button !== prev.button && refreshButtons());
+		switchButtonHost.api = {
+			inNotes: () => ctx.settings.button === "all",
+			setInNotes: (on) => ctx.updateSettings({ button: on ? "all" : ctx.settings.button === "off" ? "off" : "canvas" }),
+		};
+		ctx.register(() => (switchButtonHost.api = null));
 		ctx.register(() => {
 			for (const el of buttons.values()) el.remove();
 			buttons.clear();
@@ -742,8 +748,20 @@ export const canvasMarkdownModule = defineModule<CanvasMarkdownSettings>({
 			}
 		});
 		ctx.registerEvent(
-			app.workspace.on("file-menu", (menu, file) => {
+			app.workspace.on("file-menu", (menu, file, source, leaf) => {
 				if (!(file instanceof TFile)) return;
+				// The ⋮ menu of a note: the switch button belongs to canvases, so notes can go without it.
+				if (source === "more-options" && leaf?.view instanceof MarkdownView) {
+					const only = ctx.settings.button === "canvas";
+					menu.addItem((item) =>
+						item
+							.setSection("view")
+							.setTitle(t("canvasMarkdown.button.only"))
+							.setIcon("arrow-left-right")
+							.setChecked(only)
+							.onClick(() => void ctx.updateSettings({ button: only ? "all" : "canvas" })),
+					);
+				}
 				if (file.extension === "md")
 					menu.addItem((item) => item.setTitle(t("canvasMarkdown.cmd.fromNote")).setIcon("git-fork").onClick(() => void run(applyNoteFile(file).then((f) => openIn(null, f)))));
 				else if (file.extension === "canvas") {

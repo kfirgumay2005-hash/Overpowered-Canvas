@@ -625,6 +625,10 @@ export const pagesModule = defineModule<PagesSettings>({
 		pagesHost.api = {
 			pageOf,
 			current: (canvas) => current(canvas),
+			fix: (canvas, page) => {
+				views.set(canvas, { page, viewports: new Map(), restored: true });
+				decorate(canvas);
+			},
 			reveal: (canvas, node) => {
 				if (hiding(canvas) && pageOf(node) !== current(canvas)) show(canvas, pageOf(node), { keepView: true });
 			},

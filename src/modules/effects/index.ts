@@ -21,6 +21,7 @@ export const effectsModule = defineModule<EffectSettings>({
 	description: "effects.desc",
 	group: "nodes",
 	defaultEnabled: true,
+	guests: true,
 	defaultSettings: { hover: false },
 	sanitizeSettings: (raw) => ({ hover: (raw as Partial<EffectSettings> | null)?.hover === true }),
 

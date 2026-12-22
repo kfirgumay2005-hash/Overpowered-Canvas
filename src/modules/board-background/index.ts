@@ -117,6 +117,7 @@ export const boardBackgroundModule = defineModule({
 	description: "boardBackground.desc",
 	group: "core",
 	defaultEnabled: true,
+	guests: true,
 	defaultSettings: {},
 
 	enable(ctx) {

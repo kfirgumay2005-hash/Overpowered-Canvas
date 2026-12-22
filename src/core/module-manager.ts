@@ -3,6 +3,7 @@ import type { ChoiceAnchor } from "../ui/picker";
 import { Component, MarkdownPreviewRenderer, Notice, Platform, type App, type Command, type Plugin } from "obsidian";
 import type { Extension } from "@codemirror/state";
 import type { CanvasDataApi } from "../data/access";
+import type { CanvasLike } from "../internals/types";
 import type { Translate } from "../i18n";
 import { mergeWithDefaults, type ModuleState, type PluginSettings } from "../settings/settings";
 import { getActiveCanvas } from "../internals/guards";
@@ -268,7 +269,7 @@ export class ModuleManager {
 				component.register(host.patcher.apply(def.id, label, target, factories));
 			},
 			onCanvas: (cb) => {
-				component.register(host.tracker.subscribe(cb));
+				component.register(host.tracker.subscribe(cb, { guests: def.guests }));
 			},
 			addCommand: (command: Command) => {
 				const id = `${def.id}:${command.id}`;
@@ -313,7 +314,12 @@ export class ModuleManager {
 			history: host.history,
 			events: host.events,
 			inspect,
-			on: (name, listener) => component.register(host.hooks.on(name, listener)),
+			hostGuest: (view) => {
+				const end = host.tracker.addGuest(view);
+				if (end) component.register(end);
+				return end;
+			},
+			on: (name, listener) => component.register(host.hooks.on(name, def.guests ? listener : (((...args: unknown[]) => (isGuestItem(host.tracker, args[0]) ? undefined : (listener as (...a: unknown[]) => void)(...args))) as typeof listener))),
 			intercept: (name, fn) => component.register(host.hooks.intercept(name, fn)),
 			transformData: (fn) => component.register(host.hooks.transformData(fn)),
 			decorateNodes: (decorator) => component.register(host.ui.decorateNodes(decorator)),
@@ -411,6 +417,12 @@ export class ModuleManager {
 			logError(`[overpowered-canvas] cleanup of "${mod.def.id}" failed`, error);
 		}
 	}
+}
+
+/** A hook's first argument (a canvas, or a card, an arrow or a menu of one) belongs to a board shown in a note. */
+function isGuestItem(tracker: CanvasTracker, first: unknown): boolean {
+	const item = first as { canvas?: CanvasLike } | undefined;
+	return tracker.isGuest(item?.canvas ?? (first as CanvasLike));
 }
 
 /** Workspace events Obsidian fires for canvas context menus are not in the public typings. */

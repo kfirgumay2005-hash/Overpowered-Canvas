@@ -108,6 +108,10 @@ read-only unless you know the internals. Payloads are listed below; types are in
 | `background-changed` | canvas |
 | `effect-changed` | canvas, items |
 | `sticker-added` | canvas, node |
+| `icon-library-imported` | path (of the library in the vault), icons (how many) |
+| `icon-added` | canvas, node (an icon of a library put on the board) |
+| `note-view-copied` | canvas, link (the embed put on the clipboard) |
+| `note-view-changed` | canvasFile, notePath (a view in a note was resized or moved) |
 | `board-exported` | canvas, format, path |
 | `image-copied` | canvas, node |
 | `flashcard-reviewed` | path (of the canvas), nodeId, rating (1–4) |

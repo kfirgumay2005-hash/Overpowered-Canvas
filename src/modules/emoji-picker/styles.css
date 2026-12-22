@@ -46,6 +46,34 @@ body.opc-mod-emoji-picker .opc-emoji-tone.is-active {
 	background-color: var(--background-modifier-active-hover);
 	outline: 2px solid var(--interactive-accent);
 }
+body.opc-mod-emoji-picker .opc-emoji-as {
+	display: flex;
+	gap: var(--size-2-1);
+	margin: 0 var(--size-4-2) var(--size-2-2);
+	padding: var(--size-2-1);
+	border-radius: var(--radius-m);
+	background-color: var(--background-modifier-hover);
+}
+body.opc-mod-emoji-picker .opc-emoji-as-choice {
+	display: flex;
+	flex: 1 1 0;
+	gap: var(--size-2-3);
+	align-items: center;
+	justify-content: center;
+	height: 30px;
+	background: none;
+	box-shadow: none;
+	color: var(--text-muted);
+	--icon-size: 16px;
+}
+body.opc-mod-emoji-picker .opc-emoji-as-choice > span {
+	display: flex;
+}
+body.opc-mod-emoji-picker .opc-emoji-as-choice.is-active {
+	background-color: var(--background-primary);
+	box-shadow: var(--shadow-s);
+	color: var(--text-normal);
+}
 body.opc-mod-emoji-picker .opc-emoji-tabs {
 	display: flex;
 	justify-content: space-between;

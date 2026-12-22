@@ -46,6 +46,7 @@ export const edgeStylesModule = defineModule({
 	description: "edgeStyles.desc",
 	group: "edges",
 	defaultEnabled: true,
+	guests: true,
 	defaultSettings: {},
 	overlapsWith: ["advanced-canvas"],
 

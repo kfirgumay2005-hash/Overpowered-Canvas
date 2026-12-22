@@ -3,16 +3,20 @@ import { defineModule, type ModuleContext } from "../../core/module";
 import type { CanvasLike, CanvasNodeLike } from "../../internals/types";
 import { mergeWithDefaults } from "../../settings/settings";
 import { showPopover } from "../../ui/picker";
-import { mutate, nodeType, selectedNodes } from "../shared";
+import { logError } from "../../core/log";
+import { mutate, nodeType, randomId, selectedNodes } from "../shared";
 import { loadEmoji } from "./data";
 import { appendEmoji, offsetOf, pushRecent, TONES, type Tone } from "./logic";
 import { EmojiPanel } from "./panel";
+import { emojiPicture } from "./picture";
 
 interface EmojiSettings {
 	/** Recently picked emoji, newest first (with the tone they were picked with). */
 	recent: string[];
 	/** Skin tone: 0 default, 1–5 light → dark. */
 	tone: number;
+	/** What a picked emoji becomes when no card is being written in: text on a card, or a picture. */
+	as: "card" | "picture";
 }
 
 type Ctx = ModuleContext<EmojiSettings>;
@@ -28,6 +32,9 @@ interface EditorLike {
 type Target = { kind: "editing"; node: CanvasNodeLike; from: EditorPosition; to: EditorPosition; text: string } | { kind: "cards"; nodes: CanvasNodeLike[] } | { kind: "new" };
 
 const CARD_SIZE = { width: 120, height: 80 };
+/** Longest side of a new picture, and the room between pictures picked one after the other. */
+const PICTURE_SIZE = 100;
+const PICTURE_GAP = 20;
 
 function editorOf(node: CanvasNodeLike): EditorLike | null {
 	const child = node.child as { editor?: EditorLike; editMode?: { editor?: EditorLike } } | undefined;
@@ -50,6 +57,7 @@ function targetOf(canvas: CanvasLike): Target {
  * - else at the end of the selected text card(s) — the words already there stay untouched and the
  *   emoji lands where typing would go on (after a space);
  * - else into a new card in the middle of the view, which stays selected, so the next emoji join it.
+ * When no card is being written in, the picker offers to place emoji as pictures on the board instead.
  */
 export const emojiPickerModule = defineModule<EmojiSettings>({
 	id: "emoji-picker",
@@ -57,10 +65,10 @@ export const emojiPickerModule = defineModule<EmojiSettings>({
 	description: "emojiPicker.desc",
 	group: "nodes",
 	defaultEnabled: true,
-	defaultSettings: { recent: [], tone: 0 },
+	defaultSettings: { recent: [], tone: 0, as: "card" },
 	sanitizeSettings: (raw, defaults) => {
 		const s = mergeWithDefaults(raw, defaults);
-		return { recent: s.recent.filter((x): x is string => typeof x === "string" && x.length > 0 && x.length < 32).slice(0, 36), tone: (TONES as readonly number[]).includes(s.tone) ? s.tone : 0 };
+		return { recent: s.recent.filter((x): x is string => typeof x === "string" && x.length > 0 && x.length < 32).slice(0, 36), tone: (TONES as readonly number[]).includes(s.tone) ? s.tone : 0, as: s.as === "picture" ? "picture" : "card" };
 	},
 
 	enable(ctx: Ctx) {
@@ -107,6 +115,32 @@ export const emojiPickerModule = defineModule<EmojiSettings>({
 			return { kind: "cards", nodes: [created] };
 		};
 
+		/** Puts the emoji on the board as a picture, beside `last` (the one picked before it). */
+		const place = async (canvas: CanvasLike, emoji: string, font: string, last: CanvasNodeLike | null): Promise<CanvasNodeLike | null> => {
+			const file = await emojiPicture(ctx.app, ctx.filesFolder(), emoji, font);
+			if (!file) throw new Error("the emoji could not be drawn");
+			const img = new Image();
+			img.src = ctx.app.vault.getResourcePath(file);
+			await img.decode().catch(() => undefined);
+			const w = img.naturalWidth || 1;
+			const h = img.naturalHeight || 1;
+			const k = PICTURE_SIZE / Math.max(w, h);
+			const width = Math.max(20, Math.round(w * k));
+			const height = Math.max(20, Math.round(h * k));
+			const c = canvas.posCenter();
+			const beside = last && canvas.nodes.get(last.id) === last ? last : null;
+			const x = Math.round(beside ? beside.x + beside.width + PICTURE_GAP : c.x - width / 2);
+			const y = Math.round((beside ? beside.y + beside.height / 2 : c.y) - height / 2);
+			const id = randomId();
+			mutate(ctx, canvas, () => canvas.importData({ nodes: [{ id, type: "file", file: file.path, x, y, width, height, "x-opc": { sticker: true } }], edges: [] }, false));
+			const node = canvas.nodes.get(id) ?? null;
+			if (node) {
+				canvas.selectOnly(node);
+				ctx.events.emit("sticker-added", canvas, node);
+			}
+			return node;
+		};
+
 		const open = async (canvas: CanvasLike, anchor: HTMLElement) => {
 			if (canvas.readonly) {
 				new Notice(ctx.t("emojiPicker.readOnly"));
@@ -117,6 +151,10 @@ export const emojiPickerModule = defineModule<EmojiSettings>({
 			// Kept here too: settings are applied only once saved, the picker shows changes at once.
 			let recent = [...ctx.settings.recent];
 			let tone = ctx.settings.tone as Tone;
+			let as = ctx.settings.as;
+			let picture: CanvasNodeLike | null = null;
+			/** Pictures are made one after the other, in the order they were picked. */
+			let placing = Promise.resolve();
 			const lang = ctx.t("emojiPicker.dataLang");
 			const emoji = await loadEmoji(lang);
 			showPopover(
@@ -132,8 +170,21 @@ export const emojiPickerModule = defineModule<EmojiSettings>({
 							tone = next;
 							void ctx.updateSettings({ tone: next });
 						},
-						pick: (text) => {
-							target = insert(canvas, target, text);
+						// While writing in a card, the emoji belongs in its text.
+						as: target.kind === "editing" ? null : as,
+						setAs: (next) => {
+							as = next;
+							void ctx.updateSettings({ as: next });
+						},
+						pick: (text, font) => {
+							if (target.kind !== "editing" && as === "picture")
+								placing = placing
+									.then(async () => void (picture = await place(canvas, text, font, picture)))
+									.catch((error) => {
+										logError("[overpowered-canvas] emoji picture failed", error);
+										new Notice(ctx.t("emojiPicker.pictureFailed"));
+									});
+							else target = insert(canvas, target, text);
 							recent = pushRecent(recent, text);
 							void ctx.updateSettings({ recent });
 						},

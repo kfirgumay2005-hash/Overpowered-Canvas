@@ -167,11 +167,11 @@ export class CanvasHooks {
 	}
 
 	forEachNode(fn: (node: CanvasNodeLike) => void): void {
-		for (const canvas of this.canvases()) for (const node of canvas.nodes.values()) safe(() => fn(node));
+		for (const canvas of [...this.canvases(), ...this.tracker.guestCanvases()]) for (const node of canvas.nodes.values()) safe(() => fn(node));
 	}
 
 	forEachEdge(fn: (edge: CanvasEdgeLike) => void): void {
-		for (const canvas of this.canvases()) for (const edge of canvas.edges.values()) safe(() => fn(edge));
+		for (const canvas of [...this.canvases(), ...this.tracker.guestCanvases()]) for (const edge of canvas.edges.values()) safe(() => fn(edge));
 	}
 
 	// ---------- internals ----------
@@ -199,10 +199,13 @@ export class CanvasHooks {
 
 	private activate(): void {
 		if (this.untrack) return;
-		this.untrack = this.tracker.subscribe((canvas, view) => {
-			this.learn(canvas, view);
-			this.sync();
-		});
+		this.untrack = this.tracker.subscribe(
+			(canvas, view) => {
+				this.learn(canvas, view);
+				this.sync();
+			},
+			{ guests: true },
+		);
 	}
 
 	private deactivate(): void {

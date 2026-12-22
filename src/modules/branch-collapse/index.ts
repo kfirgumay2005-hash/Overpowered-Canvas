@@ -20,6 +20,7 @@ export const branchCollapseModule = defineModule({
 	description: "branchCollapse.desc",
 	group: "mindmap",
 	defaultEnabled: true,
+	guests: true,
 	defaultSettings: {},
 	overlapsWith: ["canvas-mindmap", "cammvas"],
 

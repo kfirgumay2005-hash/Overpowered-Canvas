@@ -75,6 +75,7 @@ export const edgeRoutingModule = defineModule<RoutingSettings>({
 	description: "edgeRouting.desc",
 	group: "edges",
 	defaultEnabled: true,
+	guests: true,
 	defaultSettings: { defaultRoute: "bezier", cornerRadius: 8 },
 	overlapsWith: ["advanced-canvas"],
 	sanitizeSettings: (raw, defaults) => {

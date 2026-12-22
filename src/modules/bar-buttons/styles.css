@@ -1,3 +1,11 @@
+/* Parts taken off the top bar of tabs. The title keeps its room, so the buttons stay at the end. */
+body.opc-mod-bar-buttons .view-header .clickable-icon.opc-bar-hidden {
+	display: none;
+}
+body.opc-mod-bar-buttons .view-header .view-header-title-container.opc-bar-hidden {
+	visibility: hidden;
+}
+
 /* Buttons taken off the bars, and groups or bars left with nothing. */
 body.opc-mod-bar-buttons .canvas-wrapper .canvas-card-menu.opc-bar-hidden,
 body.opc-mod-bar-buttons .canvas-wrapper .canvas-card-menu > .opc-bar-hidden,

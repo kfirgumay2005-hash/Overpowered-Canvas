@@ -10,7 +10,7 @@ export interface MoveResult {
 	kept: number;
 }
 
-async function ensureFolder(app: App, path: string): Promise<void> {
+export async function ensureFolder(app: App, path: string): Promise<void> {
 	let current = "";
 	for (const part of path.split("/")) {
 		current = current ? `${current}/${part}` : part;

@@ -22,6 +22,7 @@ export const collapsibleGroupsModule = defineModule({
 	description: "collapsibleGroups.desc",
 	group: "interaction",
 	defaultEnabled: true,
+	guests: true,
 	defaultSettings: {},
 	overlapsWith: ["advanced-canvas"],
 

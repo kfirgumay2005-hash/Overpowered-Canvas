@@ -7,14 +7,19 @@ import { Platform, setIcon, setTooltip } from "obsidian";
 import type { Translate, I18nKey } from "../../i18n";
 import { CATEGORIES, searchEmoji, TONES, withTone, type Emoji, type Tone } from "./logic";
 
+export type EmojiAs = "card" | "picture";
+
 export interface PanelHost {
 	t: Translate;
 	emoji: readonly Emoji[];
 	recent(): readonly string[];
 	tone(): Tone;
 	setTone(tone: Tone): void;
-	/** Inserts the emoji (with its tone already applied). */
-	pick(emoji: string): void;
+	/** What a picked emoji becomes, to choose at the top; null: nothing to choose. */
+	as: EmojiAs | null;
+	setAs(as: EmojiAs): void;
+	/** Inserts the emoji (with its tone already applied); `font` is what the list draws it with. */
+	pick(emoji: string, font: string): void;
 }
 
 const CLS = "opc-emoji";
@@ -56,6 +61,7 @@ export class EmojiPanel {
 			if (first) this.choose(first);
 		});
 		this.renderTones(top);
+		if (host.as) this.renderAs(host.as);
 		this.renderTabs();
 		this.scroll = this.el.createDiv({ cls: `${CLS}-scroll` });
 		this.preview = this.el.createDiv({ cls: `${CLS}-preview` });
@@ -93,6 +99,32 @@ export class EmojiPanel {
 			});
 		}
 		this.toneButton.addEventListener("click", () => this.tonesRow.toggleClass("is-hidden", !this.tonesRow.hasClass("is-hidden")));
+	}
+
+	/** On a card or as a picture. */
+	private renderAs(current: EmojiAs): void {
+		const row = this.el.createDiv({ cls: `${CLS}-as`, attr: { role: "radiogroup", "aria-label": this.host.t("emojiPicker.as") } });
+		const choices: [EmojiAs, string][] = [
+			["card", "sticky-note"],
+			["picture", "image"],
+		];
+		const buttons = choices.map(([as, icon]) => {
+			const b = row.createEl("button", { cls: `${CLS}-as-choice`, attr: { role: "radio", "data-as": as } });
+			setIcon(b.createSpan(), icon);
+			b.createSpan({ text: this.host.t(`emojiPicker.as.${as}`) });
+			b.addEventListener("click", () => {
+				this.host.setAs(as);
+				mark(as);
+			});
+			return b;
+		});
+		const mark = (as: EmojiAs) => {
+			for (const b of buttons) {
+				b.toggleClass("is-active", b.dataset.as === as);
+				b.setAttr("aria-checked", String(b.dataset.as === as));
+			}
+		};
+		mark(current);
 	}
 
 	private renderTabs(): void {
@@ -183,7 +215,7 @@ export class EmojiPanel {
 	private choose(button: HTMLElement): void {
 		const item = this.byButton.get(button);
 		if (!item) return;
-		this.host.pick(item.text);
+		this.host.pick(item.text, getComputedStyle(button).fontFamily);
 		this.refreshRecent();
 	}
 

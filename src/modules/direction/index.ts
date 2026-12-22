@@ -34,6 +34,7 @@ export const directionModule = defineModule<DirectionSettings>({
 	description: "direction.desc",
 	group: "core",
 	defaultEnabled: true,
+	guests: true,
 	defaultSettings: DEFAULTS,
 	sanitizeSettings: (raw, defaults) => {
 		const s = mergeWithDefaults(raw, defaults);

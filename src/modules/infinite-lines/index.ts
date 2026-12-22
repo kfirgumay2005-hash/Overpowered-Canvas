@@ -118,6 +118,7 @@ export const infiniteLinesModule = defineModule({
 	description: "infiniteLines.desc",
 	group: "drawing",
 	defaultEnabled: true,
+	guests: true,
 	defaultSettings: {},
 
 	enable(ctx) {

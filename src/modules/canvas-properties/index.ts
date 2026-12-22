@@ -36,6 +36,7 @@ export const canvasPropertiesModule = defineModule({
 	description: "canvasProperties.desc",
 	group: "vault",
 	defaultEnabled: true,
+	guests: true,
 	defaultSettings: {},
 	overlapsWith: ["advanced-canvas"],
 

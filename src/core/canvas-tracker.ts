@@ -8,6 +8,7 @@ export type CanvasCallback = (canvas: CanvasLike, view: CanvasViewLike) => (() =
 interface Subscriber {
 	readonly cb: CanvasCallback;
 	readonly cleanups: Map<CanvasViewLike, () => void>;
+	readonly guests: boolean;
 }
 
 /**
@@ -18,6 +19,7 @@ interface Subscriber {
 export class CanvasTracker {
 	private readonly subscribers = new Set<Subscriber>();
 	private readonly views = new Set<CanvasViewLike>();
+	private readonly guests = new Map<CanvasLike, CanvasViewLike>();
 	private readonly refs: EventRef[] = [];
 	private readonly rejected = new WeakSet<CanvasViewLike>();
 
@@ -27,11 +29,12 @@ export class CanvasTracker {
 	) {}
 
 	/** Calls `cb` for every open canvas and every canvas opened later. Returns an unsubscribe. */
-	subscribe(cb: CanvasCallback): () => void {
-		const sub: Subscriber = { cb, cleanups: new Map() };
+	subscribe(cb: CanvasCallback, opts: { guests?: boolean } = {}): () => void {
+		const sub: Subscriber = { cb, cleanups: new Map(), guests: !!opts.guests };
 		this.subscribers.add(sub);
 		if (this.subscribers.size === 1) this.start();
 		else for (const view of this.views) this.attach(sub, view);
+		if (sub.guests) for (const view of this.guests.values()) this.attach(sub, view);
 		return () => {
 			if (!this.subscribers.delete(sub)) return;
 			for (const cleanup of sub.cleanups.values()) safely(cleanup);
@@ -43,6 +46,34 @@ export class CanvasTracker {
 	/** Currently open, compatible canvas views. */
 	openCanvases(): CanvasViewLike[] {
 		return [...this.views];
+	}
+
+	/**
+	 * A canvas shown inside something else (a view of a board in a note): not a tab, read-only. It
+	 * is not among the open canvases, and only subscribers that ask for guests hear about it: those
+	 * that make cards look right, never the ones that add buttons, remember places or write data.
+	 * Returns what ends the visit.
+	 */
+	addGuest(view: CanvasViewLike): (() => void) | null {
+		if (!isCanvasView(view) || findCanvasShapeProblems(view.canvas).length > 0) return null;
+		this.guests.set(view.canvas, view);
+		for (const sub of this.subscribers) if (sub.guests) this.attach(sub, view);
+		return () => {
+			if (!this.guests.delete(view.canvas)) return;
+			for (const sub of this.subscribers) {
+				const cleanup = sub.cleanups.get(view);
+				sub.cleanups.delete(view);
+				if (cleanup) safely(cleanup);
+			}
+		};
+	}
+
+	isGuest(canvas: CanvasLike): boolean {
+		return this.guests.has(canvas);
+	}
+
+	guestCanvases(): CanvasLike[] {
+		return [...this.guests.keys()];
 	}
 
 	private start(): void {

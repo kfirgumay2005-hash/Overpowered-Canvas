@@ -254,3 +254,22 @@ Verified against: **Obsidian 1.14.4 (desktop, Windows)**.
 - The settings open in a window of their own: `activeDocument` can be another document than the board's.
 - Image cards: the core sets `src` again when the file changes. `performance/images.ts` keeps the
   original address in `data-opc-original`; exports read it from there.
+
+## Boards inside notes, icon libraries (verified at runtime in Obsidian 1.15)
+
+- **A canvas view works in a `WorkspaceLeaf` that is in no split.** It is not in `getLeavesOfType`, is
+  never active, and `leaf.detach()` cleans it up. `note-views/live.ts` makes one per box, read-only,
+  with saving switched off, so it can never write the board's file.
+- **Guests:** such a board is given to the tracker with `ctx.hostGuest(view)`. Only modules with
+  `guests: true` (how a board *looks*) get it in `onCanvas` and `on`; card decorators always run. It is
+  not in `ctx.canvases()`.
+- **Embeds** come from `app.embedRegistry.embedByExtension.canvas(ctx, file, subpath)`. In Live Preview
+  the element has no `width`/`height` when it is made (the size is read from the link's text); in reading
+  view and callouts it has them.
+- **Notes restored at start-up are drawn before the modules start** (they start when the layout is
+  ready). `core/early-embeds.ts` holds embedded canvases until then.
+- **Own drags and `pointer-events`:** a panel that turns `pointer-events: none` in the middle of a press
+  makes Chromium start a native drag of whatever link or file is behind it. Let presses through only
+  for the hit test at the end.
+- rough.js fills curves, polygons and paths with `evenodd` but ellipses with `nonzero` (their outline
+  goes round twice, so `evenodd` leaves them empty). Its own SVG output gets this wrong.

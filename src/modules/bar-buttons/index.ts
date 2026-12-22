@@ -4,9 +4,11 @@ import { commandRunner } from "../../internals/app";
 import type { CanvasLike, CanvasMenuLike } from "../../internals/types";
 import { BARS_TUTORIAL, TUTORIAL_KEY } from "../../tutorials/runner";
 import { IconPickerModal } from "../../ui/icon-picker";
+import { switchButtonHost } from "../canvas-markdown/api";
 import { isImageCard, randomId } from "../shared";
 import { isNode } from "../../core/canvas-ui";
-import { addSeen, BARS, buttonKeys, buttonLabel, customKey, emptyMenus, hiddenKey, hiddenKeys, isPopupBar, itemTitle, MENU_KEYS, orderOf, popupFor, sanitizeBarSettings, showButton, sortKeys, type Bar, type BarButtonsSettings, type CustomButton, type MenuChoice, type MenuKey } from "./logic";
+import { addSeen, BARS, buttonKeys, buttonLabel, customKey, emptyMenus, hiddenKey, hiddenKeys, isPopupBar, itemTitle, MENU_KEYS, orderOf, popupFor, sanitizeBarSettings, showButton, sortKeys, SWITCH_KEY, TOP_BARS, type Bar, type BarButtonsSettings, type CustomButton, type MenuChoice, type MenuKey, type TopBar } from "./logic";
+import { applyTopBars, seenOnTop } from "./top-bar";
 
 type Ctx = ModuleContext<BarButtonsSettings>;
 
@@ -220,7 +222,8 @@ function tidySeparators(items: MenuEntry[]): MenuEntry[] {
 class BarsModal extends Modal {
 	constructor(
 		private readonly ctx: Ctx,
-		private readonly canvas: CanvasLike,
+		/** Null when no canvas is open: the bars of canvases can't be listed then. */
+		private readonly canvas: CanvasLike | null,
 	) {
 		super(ctx.app);
 	}
@@ -256,13 +259,15 @@ class BarsModal extends Modal {
 		const scroll = (this.scrollEl = contentEl.createDiv({ cls: "opc-bars-scroll" }));
 		this.renderNav(head, scroll);
 		for (const bar of BARS) this.renderBar(scroll.createDiv({ cls: "opc-bars-section", attr: { "data-section": bar } }), bar);
+		for (const bar of TOP_BARS) this.renderTop(scroll.createDiv({ cls: "opc-bars-section", attr: { "data-section": bar } }), bar);
 		for (const kind of MENU_KEYS) this.renderMenu(scroll.createDiv({ cls: "opc-bars-section", attr: { "data-section": kind } }), kind);
 		new Setting(scroll)
 			.addButton((button) =>
 				button
 					.setButtonText(ctx.t("barButtons.restore"))
 					.setDestructive()
-					.onClick(() => {
+					.onClick(async () => {
+						await switchButtonHost.api?.setInNotes(true);
 						const menus = ctx.settings.menus;
 						void this.save({ hidden: [], shown: [], custom: [], order: {}, menus: { context: { ...menus.context, hidden: [], allVault: false }, more: { ...menus.more, hidden: [], allVault: false } } });
 					}),
@@ -314,7 +319,11 @@ class BarsModal extends Modal {
 				.setName(ctx.t(bar === "bottom" ? "barButtons.bottom" : bar === "side" ? "barButtons.side" : bar === "popup" ? "barButtons.popup" : "barButtons.image"))
 				.setHeading()
 				.settingEl.dataset.section = bar;
-			const rows = this.rowsOf(bar);
+			if (!this.canvas) {
+				new Setting(sectionEl).setDesc(ctx.t("barButtons.noCanvas")).settingEl.addClass("opc-bars-extra");
+				return;
+			}
+			const rows = this.rowsOf(this.canvas, bar);
 			const keys = sortKeys(
 				rows.map((r) => r.key),
 				ctx.settings.order[bar],
@@ -346,6 +355,8 @@ class BarsModal extends Modal {
 			["side", "panel-right", ctx.t("barButtons.side")],
 			["popup", "message-square", ctx.t("barButtons.popup")],
 			["image", "image", ctx.t("barButtons.image")],
+			["top-note", "panel-top", ctx.t("barButtons.top.note")],
+			["top-canvas", "app-window", ctx.t("barButtons.top.canvas")],
 			["context", "mouse-pointer-click", ctx.t("barButtons.menu.context")],
 			["more", "more-vertical", ctx.t("barButtons.menu.more")],
 		];
@@ -379,6 +390,39 @@ class BarsModal extends Modal {
 		window.requestAnimationFrame(mark);
 	}
 
+
+	/** The top bar of tabs: a switch for each part it has shown. */
+	private renderTop(el: HTMLElement, bar: TopBar): void {
+		const { ctx } = this;
+		const where = bar === "top-note" ? "note" : "canvas";
+		new Setting(el).setName(ctx.t(`barButtons.top.${where}`)).setHeading().settingEl.dataset.section = bar;
+		new Setting(el).setDesc(ctx.t(`barButtons.top.${where}Hint`)).settingEl.addClass("opc-bars-extra");
+		const list = el.createDiv({ cls: "opc-bars-list" });
+		const seen = seenOnTop(bar);
+		const keys = new Set(seen.keys());
+		for (const k of ctx.settings.hidden) if (k.startsWith(`${bar}:`)) keys.add(k.slice(bar.length + 1));
+		keys.delete(SWITCH_KEY);
+		// The switch button is part of a canvas: here it can only be kept out of the other tabs.
+		for (const key of [...(bar === "top-note" && switchButtonHost.api ? [SWITCH_KEY] : []), ...keys]) {
+			const part = seen.get(key);
+			const own = key === SWITCH_KEY ? (["canvasMarkdown.cmd.toggle", "arrow-left-right"] as const) : key === "mode" ? (["barButtons.top.mode", "book-open"] as const) : key === "title" ? (["barButtons.top.title", "heading"] as const) : null;
+			const row = new Setting(list).setName(own ? ctx.t(own[0]) : (part?.label ?? key));
+			if (key === SWITCH_KEY) row.setDesc(ctx.t("barButtons.top.switchHint"));
+			row.settingEl.addClass("opc-bars-row");
+			row.settingEl.dataset.key = key;
+			this.rowIcon(row, (icon) => {
+				if (own) setIcon(icon, own[1]);
+				else if (part?.svg) icon.appendChild(sanitizeHTMLToDom(part.svg));
+			});
+			const id = hiddenKey(bar, key);
+			row.addToggle((toggle) =>
+				toggle
+					.setTooltip(ctx.t("barButtons.show"))
+					.setValue(key === SWITCH_KEY ? switchButtonHost.api!.inNotes() : !ctx.settings.hidden.includes(id))
+					.onChange((shown) => void (key === SWITCH_KEY ? switchButtonHost.api?.setInNotes(shown) : ctx.updateSettings(showButton(ctx.settings, id, shown)))),
+			);
+		}
+	}
 
 	/** The right-click menu or the ⋮ menu: where it applies, and a switch per item it has shown. */
 	private renderMenu(contentEl: HTMLElement, kind: MenuKey): void {
@@ -429,13 +473,13 @@ class BarsModal extends Modal {
 	 * buttons that fit what is selected, so its list names those it has shown since Obsidian
 	 * started, and those taken off.
 	 */
-	private rowsOf(bar: Bar): Row[] {
+	private rowsOf(canvas: CanvasLike, bar: Bar): Row[] {
 		const { ctx } = this;
 		const rows: Row[] = [];
 		if (isPopupBar(bar)) {
 			// What the popup shows right now, if something is selected.
-			if (this.canvas.selection.size && popupOf(this.canvas) === bar)
-				for (const b of buttonsOf(this.canvas, bar)) seenOn(bar).set(b.key, { label: b.label, svg: b.el.querySelector("svg")?.outerHTML ?? "" });
+			if (canvas.selection.size && popupOf(canvas) === bar)
+				for (const b of buttonsOf(canvas, bar)) seenOn(bar).set(b.key, { label: b.label, svg: b.el.querySelector("svg")?.outerHTML ?? "" });
 			const keys = new Set(seenOn(bar).keys());
 			for (const k of ctx.settings.hidden) if (k.startsWith(`${bar}:`)) keys.add(k.slice(bar.length + 1));
 			for (const key of keys) {
@@ -449,7 +493,7 @@ class BarsModal extends Modal {
 				});
 			}
 		} else
-			for (const b of buttonsOf(this.canvas, bar)) {
+			for (const b of buttonsOf(canvas, bar)) {
 				const svg = b.el.querySelector("svg");
 				rows.push({
 					key: b.key,
@@ -558,10 +602,12 @@ class BarsModal extends Modal {
 	}
 }
 
+const openBars = (ctx: Ctx) => new BarsModal(ctx, ctx.activeCanvas() ?? ctx.canvases()[0] ?? null).open();
+
 /**
  * The bottom bar, the side bar and the popup over a selection, your way: any button can be taken
  * off, and any command of the app (its own, this plugin's or another plugin's) can be added as a
- * button.
+ * button. Parts of the tabs' top bar and items of the menus can be taken off too.
  */
 export const barButtonsModule = defineModule<BarButtonsSettings>({
 	id: "bar-buttons",
@@ -573,6 +619,7 @@ export const barButtonsModule = defineModule<BarButtonsSettings>({
 	sanitizeSettings: (raw) => sanitizeBarSettings(raw),
 
 	enable(ctx) {
+		const { app } = ctx;
 		const mounted = new WeakMap<CanvasLike, string>();
 
 		// The right-click and ⋮ menus: where the choices apply, and the items taken off.
@@ -628,6 +675,44 @@ export const barButtonsModule = defineModule<BarButtonsSettings>({
 				if (canvas.selection.size) canvas.menu?.render(true);
 			}
 		});
+		// The top bar of every tab. Obsidian and other plugins add to it at their own pace.
+		const watched = new Map<HTMLElement, MutationObserver>();
+		const applyTop = () => {
+			for (const [header, observer] of watched)
+				if (!header.isConnected) {
+					observer.disconnect();
+					watched.delete(header);
+				}
+			const all = hiddenKeys(ctx.settings);
+			const boards = ctx.canvases();
+			applyTopBars(
+				app,
+				HIDDEN,
+				(leaf, bar) => {
+					const canvas = bar === "top-canvas" ? boards.find((c) => c.view.leaf === leaf) : undefined;
+					return canvas ? hiddenOn(ctx, canvas) : all;
+				},
+				(header) => {
+					const actions = header.querySelector(".view-actions");
+					if (!actions || watched.has(header)) return;
+					const observer = new MutationObserver(applyTop);
+					observer.observe(actions, { childList: true });
+					watched.set(header, observer);
+				},
+			);
+		};
+		app.workspace.onLayoutReady(applyTop);
+		ctx.registerEvent(app.workspace.on("layout-change", applyTop));
+		ctx.registerEvent(app.workspace.on("active-leaf-change", applyTop));
+		ctx.on("data-load", applyTop);
+		ctx.onSettingsChange(applyTop);
+		ctx.register(() => {
+			for (const [header, observer] of watched) {
+				observer.disconnect();
+				header.querySelectorAll(`.${HIDDEN}`).forEach((el) => el.removeClass(HIDDEN));
+			}
+			watched.clear();
+		});
 		// The menu of the settings button on the side bar, where people look for this.
 		const patched = new WeakSet<object>();
 		ctx.onCanvas((canvas) => {
@@ -652,12 +737,7 @@ export const barButtonsModule = defineModule<BarButtonsSettings>({
 			id: "customize",
 			name: ctx.t("barButtons.edit.name"),
 			icon: "sliders-horizontal",
-			checkCallback: (checking) => {
-				const canvas = ctx.activeCanvas();
-				if (!canvas) return false;
-				if (!checking) new BarsModal(ctx, canvas).open();
-				return true;
-			},
+			callback: () => openBars(ctx),
 		});
 	},
 
@@ -666,11 +746,7 @@ export const barButtonsModule = defineModule<BarButtonsSettings>({
 			.setName(ctx.t("barButtons.edit.name"))
 			.setDesc(ctx.t("barButtons.edit.desc"))
 			.addButton((b) =>
-				b.setButtonText(ctx.t("barButtons.edit")).onClick(() => {
-					const canvas = ctx.activeCanvas() ?? ctx.canvases()[0];
-					if (canvas) new BarsModal(ctx, canvas).open();
-					else new Notice(ctx.t("barButtons.noCanvas"));
-				}),
+				b.setButtonText(ctx.t("barButtons.edit")).onClick(() => openBars(ctx)),
 			);
 	},
 });

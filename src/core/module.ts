@@ -57,6 +57,11 @@ export interface ModuleDefinition<S extends object = Record<string, never>> {
 	readonly dependsOn?: readonly string[];
 	readonly overlapsWith?: readonly OverlappingPlugin[];
 	readonly platforms?: "all" | "desktop-only";
+	/**
+	 * The module only changes how a board looks (never its data, no buttons of its own on it): its
+	 * canvas callbacks and hooks also run for boards shown inside notes. Decorators always do.
+	 */
+	readonly guests?: boolean;
 	/** Pure; turns stored settings (possibly from an older version) into valid settings. */
 	sanitizeSettings?(raw: unknown, defaults: S): S;
 
@@ -90,6 +95,11 @@ export interface ModuleContext<S extends object> {
 	patch<T extends object>(label: string, target: T, factories: PatchFactories<T>): void;
 	/** Called for every open and future canvas view; the returned function runs on close or disable. */
 	onCanvas(cb: (canvas: CanvasLike, view: CanvasViewLike) => (() => void) | void): void;
+	/**
+	 * Shows a canvas inside something else (a note): modules marked `guests` dress its cards, the
+	 * rest never hear of it. Null when the canvas is not one we know how to handle.
+	 */
+	hostGuest(view: CanvasViewLike): (() => void) | null;
 	/** Command id is prefixed with "<module-id>:". */
 	addCommand(command: Command): Command;
 	addStatusBarItem(): HTMLElement;

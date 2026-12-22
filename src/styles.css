@@ -70,6 +70,8 @@
 @import "./modules/saved-views/styles.css";
 @import "./modules/pinned-cards/styles.css";
 @import "./modules/stickers/styles.css";
+@import "./modules/icon-libraries/styles.css";
+@import "./modules/note-views/styles.css";
 
 .opc-setting-note {
 	color: var(--text-warning);

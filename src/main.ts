@@ -2,6 +2,7 @@ import { getLanguage, Notice, Platform, Plugin, setIcon, setTooltip, type EventR
 import { CanvasHooks } from "./core/canvas-hooks";
 import { trackCanvasRects } from "./core/canvas-rect";
 import { CanvasTracker } from "./core/canvas-tracker";
+import { holdEarlyEmbeds } from "./core/early-embeds";
 import { CanvasUi } from "./core/canvas-ui";
 import { checkCoexistence } from "./core/coexistence";
 import { PublicEvents } from "./core/events";
@@ -43,6 +44,8 @@ export default class OverpoweredCanvasPlugin extends Plugin {
 	override async onload(): Promise<void> {
 		this.settings = sanitizeSettings(await this.loadData());
 		this.setLanguage(this.settings.language);
+		const releaseEmbeds = holdEarlyEmbeds(this.app, this.patcher);
+		this.register(releaseEmbeds);
 
 		const history = createHistoryApi();
 		const tracker = new CanvasTracker(this.app, (problems) => {
@@ -127,7 +130,11 @@ export default class OverpoweredCanvasPlugin extends Plugin {
 		);
 
 		this.app.workspace.onLayoutReady(async () => {
-			await this.modules.startAll();
+			try {
+				await this.modules.startAll();
+			} finally {
+				releaseEmbeds();
+			}
 			checkCoexistence(this.app, this.modules, this.settings, () => this.saveSettings(), this.translate);
 		});
 	}

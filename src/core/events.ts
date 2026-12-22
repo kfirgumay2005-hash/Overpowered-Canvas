@@ -114,6 +114,10 @@ export interface PublicEventMap {
 	"background-changed": [canvas: CanvasLike];
 	"effect-changed": [canvas: CanvasLike, items: number];
 	"sticker-added": [canvas: CanvasLike, node: CanvasNodeLike];
+	"icon-library-imported": [path: string, icons: number];
+	"icon-added": [canvas: CanvasLike, node: CanvasNodeLike];
+	"note-view-copied": [canvas: CanvasLike, link: string];
+	"note-view-changed": [canvasFile: TFile, notePath: string];
 	"board-exported": [canvas: CanvasLike, format: string, path: string];
 	"image-copied": [canvas: CanvasLike, node: CanvasNodeLike];
 	"flashcard-reviewed": [path: string, nodeId: string, rating: number];

@@ -19,6 +19,12 @@ export function popupFor(items: readonly { image: boolean }[]): Bar {
 	return items.length > 0 && items.every((i) => i.image) ? "image" : "popup";
 }
 
+/** The top bar of a tab, apart for canvases and for all other tabs: its parts can only be taken off. */
+export type TopBar = "top-note" | "top-canvas";
+export const TOP_BARS: readonly TopBar[] = ["top-note", "top-canvas"];
+/** The button that switches between a canvas and its note (its class). */
+export const SWITCH_KEY = "opc-markdown-switch";
+
 /** A button added by hand: it runs a command from the command palette. */
 export interface CustomButton {
 	id: string;
@@ -132,10 +138,15 @@ function baseKey(b: ButtonFacts): string {
 }
 
 /** A stable key for each button of a bar; buttons that look the same are told apart by their order. */
-export function buttonKeys(buttons: ButtonFacts[]): string[] {
+export const buttonKeys = (buttons: ButtonFacts[]): string[] => numbered(buttons.map(baseKey));
+
+/** The same for a tab's top bar. The editing / reading button changes its icon with the mode: `mode` marks it. */
+export const topKeys = (buttons: (Pick<ButtonFacts, "classes" | "iconClasses" | "label"> & { mode: boolean })[]): string[] =>
+	numbered(buttons.map((b) => (b.mode ? "mode" : (b.classes.find((c) => c.startsWith("opc-")) ?? b.iconClasses.find((c) => c.startsWith("lucide-")) ?? b.iconClasses.find((c) => c !== "svg-icon") ?? b.label))));
+
+function numbered(keys: string[]): string[] {
 	const seen = new Map<string, number>();
-	return buttons.map((b) => {
-		const key = baseKey(b);
+	return keys.map((key) => {
 		const n = (seen.get(key) ?? 0) + 1;
 		seen.set(key, n);
 		return n === 1 ? key : `${key}#${n}`;
@@ -148,7 +159,7 @@ export function buttonLabel(label: string): string {
 	return first.replace(/\s*\([^)]*\)\s*$/, "").trim();
 }
 
-export function hiddenKey(bar: Bar, key: string): string {
+export function hiddenKey(bar: Bar | TopBar, key: string): string {
 	return `${bar}:${key}`;
 }
 

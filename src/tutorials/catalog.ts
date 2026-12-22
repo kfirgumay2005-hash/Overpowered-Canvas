@@ -2,7 +2,7 @@
  * The tutorials. Each builds a small demo board and walks through a feature with tasks that are
  * checked on the live board; "Show me" does the task for the user, on the same board.
  */
-import type { CanvasFileData, CanvasNodeData } from "../data/json-canvas";
+import type { CanvasEdgeData, CanvasFileData, CanvasNodeData } from "../data/json-canvas";
 import { SCHEMA_KEY, type LayerInfo, type OpcRoot, type ShapeName } from "../data/schema";
 import { builtinTemplate } from "../modules/board-templates/builtins";
 import { reid, translate as shiftData } from "../modules/board-templates/logic";
@@ -12,6 +12,7 @@ import { recordChild } from "../modules/mindmap/order-store";
 import { CHILD_SHAPES } from "../modules/mindmap";
 import { parseFontSize } from "../modules/note-font-size/logic";
 import { reviewSnapshot } from "../modules/flowchart-review";
+import { iconLibrariesHost } from "../modules/icon-libraries/api";
 import { BARS_TUTORIAL } from "./runner";
 import { added, addedEdges, arrow, card, count, edge, edgesOf, ellipsePoints, extraOf, findNode, group, ink, kindOf, nodesOf, practicePdf, randomId, shape, sticky, strokeCount, title } from "./board";
 import type { Translate } from "../i18n";
@@ -236,6 +237,7 @@ const notes: TutorialDefinition = {
 	title: "tut.notes.title",
 	summary: "tut.notes.summary",
 	modules: ["sticky-notes", "floating-text", "text-align", "auto-resize", "emoji-picker"],
+	restoreSettings: [{ module: "emoji-picker", key: "as" }],
 	board: (t) => ({
 		nodes: [
 			title("n-title", t("tut.notes.board.title"), 0, -170),
@@ -339,6 +341,7 @@ const notes: TutorialDefinition = {
 			// An emoji more than before, in any card (the long one, or a new one).
 			check: (rt) => emojiCount(nodesOf(rt.now())) > emojiCount(nodesOf(rt.before)),
 			demo: async (rt) => {
+				rt.setSetting("emoji-picker", "as", "card");
 				rt.select(["n-long"]);
 				await rt.wait(300);
 				rt.canvas.cardMenuEl.querySelector<HTMLElement>(".opc-card-emoji")?.click();
@@ -351,6 +354,27 @@ const notes: TutorialDefinition = {
 				await rt.wait(700);
 				activeDocument.querySelector<HTMLElement>(".opc-emoji-results .opc-emoji-item")?.click();
 				await rt.wait(900);
+				closeDialog(".opc-emoji");
+			},
+		},
+		{
+			title: "tut.notes.emojiPicture.title",
+			body: "tut.notes.emojiPicture.body",
+			task: "tut.notes.emojiPicture.task",
+			touch: "tut.notes.emojiPicture.touch",
+			target: ".opc-card-emoji",
+			focus: ["n-g", "n-long"],
+			enter: (rt) => rt.select([]),
+			check: (rt) => added(rt.before, rt.now()).some((n) => n.type === "file" && !!extraOf(n).sticker),
+			demo: async (rt) => {
+				rt.select([]);
+				await rt.wait(300);
+				rt.canvas.cardMenuEl.querySelector<HTMLElement>(".opc-card-emoji")?.click();
+				await rt.wait(900);
+				activeDocument.querySelector<HTMLElement>('.opc-emoji-as-choice[data-as="picture"]')?.click();
+				await rt.wait(700);
+				activeDocument.querySelector<HTMLElement>(".opc-emoji-section:not([data-cat=recent]) .opc-emoji-item")?.click();
+				await rt.wait(1200);
 				closeDialog(".opc-emoji");
 			},
 		},
@@ -3738,6 +3762,8 @@ const barsVisit = visitedDialog(BARS_DIALOG);
 const hiddenButtons = (rt: TutorialRuntime) => (rt.setting("bar-buttons", "hidden") as string[] | undefined) ?? [];
 const customButtons = (rt: TutorialRuntime) => (rt.setting("bar-buttons", "custom") as { bar?: string }[] | undefined) ?? [];
 let hiddenAtStart = 0;
+let topAtStart = "";
+const topBarChoice = (rt: TutorialRuntime) => JSON.stringify([hiddenButtons(rt).filter((k) => k.startsWith("top-")), rt.setting("canvas-markdown", "button")]);
 let customAtStart = 0;
 let orderAtStart = "";
 const MENU_STYLE_KEYS = ["fontSize", "itemPadding", "itemIndent", "width", "radius", "iconSize", "iconGap", "shadow", "light", "dark"] as const;
@@ -3765,6 +3791,7 @@ const bars: TutorialDefinition = {
 		{ module: "bar-buttons", key: "custom" },
 		{ module: "bar-buttons", key: "order" },
 		{ module: "bar-buttons", key: "menus" },
+		{ module: "canvas-markdown", key: "button" },
 		...MENU_STYLE_KEYS.map((key) => ({ module: "menu-style", key })),
 	],
 	// A picture, for the popup over images.
@@ -3929,6 +3956,27 @@ const bars: TutorialDefinition = {
 				const menus = rt.setting("bar-buttons", "menus") as Record<string, unknown>;
 				if (item) rt.setSetting("bar-buttons", "menus", { ...menus, context: { ...choice, hidden: [...choice.hidden, item.title] } });
 				await rt.wait(1200);
+				closeDialog(BARS_DIALOG);
+			},
+		},
+		{
+			title: "tut.bars.top.title",
+			body: "tut.bars.top.body",
+			task: "tut.bars.top.task",
+			touch: "tut.bars.top.touch",
+			target: settingsButton,
+			enter: (rt) => {
+				topAtStart = topBarChoice(rt);
+			},
+			check: (rt) => topBarChoice(rt) !== topAtStart && !dialogOpen(BARS_DIALOG),
+			demo: async (rt) => {
+				rt.command("bar-buttons:customize");
+				await rt.wait(900);
+				const section = activeDocument.querySelector<HTMLElement>(`${BARS_DIALOG} .opc-bars-section[data-section="top-note"]`);
+				section?.scrollIntoView({ block: "start" });
+				await rt.wait(900);
+				section?.querySelector<HTMLElement>(".opc-bars-row .checkbox-container")?.click();
+				await rt.wait(1100);
 				closeDialog(BARS_DIALOG);
 			},
 		},
@@ -5256,4 +5304,224 @@ const build: TutorialDefinition = {
 	],
 };
 
-export const TUTORIALS: readonly TutorialDefinition[] = [basics, notes, shapes, edges, drawing, layers, present, presentLayers, mindmap, navigate, organize, markdown, select, blocks, vault, style, big, direction, pdf, pages, arrows, bars, images, file, columns, columnsDown, toc, autoHeaders, handwriting, paper, smartGroups, indent, fontSize, shortcuts, flowShapes, review, cardTools, comments, filterViews, looks, build];
+// ---------- Boards inside notes, icon libraries ----------
+
+/** Presses and drags with the mouse, so "Show me" goes the way a hand would. */
+async function handDrag(rt: TutorialRuntime, el: HTMLElement | null | undefined, to: { x: number; y: number }): Promise<void> {
+	if (!el) return;
+	const r = el.getBoundingClientRect();
+	const from = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+	const fire = (type: string, x: number, y: number, buttons: number) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, pointerType: "mouse", button: type === "pointermove" ? -1 : 0, buttons, clientX: x, clientY: y }));
+	fire("pointerdown", from.x, from.y, 1);
+	for (let i = 1; i <= 24; i++) {
+		fire("pointermove", from.x + ((to.x - from.x) * i) / 24, from.y + ((to.y - from.y) * i) / 24, 1);
+		await rt.wait(20);
+	}
+	fire("pointerup", to.x, to.y, 0);
+}
+
+const viewNote = (rt: TutorialRuntime) => `${rt.folder}/${fileSafe(rt.t("tut.noteviews.note"))}.md`;
+const viewNoteTab = (rt: TutorialRuntime) => rt.app.workspace.getLeavesOfType("markdown").find((l) => (l.view as { file?: { path: string } }).file?.path === viewNote(rt));
+const inViewNote = (rt: TutorialRuntime, selector: string) => viewNoteTab(rt)?.view.containerEl.querySelector<HTMLElement>(selector);
+/** Opens the practice note with a view in it beside the board (deleted with the tutorial's files). */
+async function openViewNote(rt: TutorialRuntime): Promise<void> {
+	if (viewNoteTab(rt)) return;
+	const note = rt.app.vault.getAbstractFileByPath(viewNote(rt));
+	const boardLeaf = rt.app.workspace.getLeavesOfType("canvas").find((l) => (l.view as unknown as { canvas?: unknown }).canvas === rt.canvas);
+	if (!note || !boardLeaf) return;
+	const leaf = rt.app.workspace.createLeafBySplit(boardLeaf, "vertical");
+	await leaf.openFile(note as Parameters<typeof leaf.openFile>[0], { active: false, state: { mode: "source", source: false } });
+	await rt.wait(400);
+	frameClearOfPanel(rt);
+}
+const viewCards = (t: TutorialRuntime["t"]): { nodes: CanvasNodeData[]; edges: CanvasEdgeData[] } => ({
+	nodes: [
+		group("nv-day", t("tut.noteviews.board.group"), 0, 0, 640, 330, { color: "4" }),
+		card("nv-a", t("tut.noteviews.board.a"), 30, 40, 230, 80, { color: "5" }),
+		card("nv-b", t("tut.noteviews.board.b"), 370, 40, 230, 80, { color: "3" }),
+		card("nv-c", t("tut.noteviews.board.c"), 370, 210, 230, 80, { color: "6" }),
+	],
+	edges: [edge("nv-e1", "nv-a", "right", "nv-b", "left"), edge("nv-e2", "nv-b", "bottom", "nv-c", "top")],
+});
+
+const noteViews: TutorialDefinition = {
+	id: "noteviews",
+	icon: "picture-in-picture",
+	title: "tut.noteviews.title",
+	summary: "tut.noteviews.summary",
+	modules: ["note-views"],
+	files: (t) => {
+		const map = fileSafe(t("tut.noteviews.city"));
+		return [
+			{ path: `${map}.canvas`, content: JSON.stringify(viewCards(t)) },
+			{ path: `${fileSafe(t("tut.noteviews.note"))}.md`, content: `${t("tut.noteviews.noteText")}\n\n![[${map}.canvas#view=-20,-40,400,250|400x250]]\n\n` },
+		];
+	},
+	board: (t) => {
+		const { nodes, edges } = viewCards(t);
+		return { nodes: [title("nv-title", t("tut.noteviews.board.title"), 0, -180, 640, 80), ...nodes], edges };
+	},
+	steps: [
+		{
+			title: "tut.noteviews.s1.title",
+			body: "tut.noteviews.s1.body",
+			task: "tut.noteviews.s1.task",
+			touch: "tut.noteviews.s1.touch",
+			focus: ["nv-day"],
+			check: (rt) => rt.seen("note-view-copied"),
+			demo: async (rt) => {
+				await selectSlowly(rt, ["nv-day"]);
+				rt.command("note-views:copy-selection");
+			},
+		},
+		{
+			title: "tut.noteviews.s2.title",
+			body: "tut.noteviews.s2.body",
+			task: "tut.noteviews.s2.task",
+			touch: "tut.noteviews.s2.touch",
+			enter: (rt) => void openViewNote(rt),
+			target: (rt) => inViewNote(rt, ".opc-note-view-box"),
+			check: (rt) => rt.seen("note-view-changed"),
+			demo: async (rt) => {
+				await openViewNote(rt);
+				for (let i = 0; i < 30 && !inViewNote(rt, ".opc-note-view-box.is-open"); i++) await rt.wait(100);
+				const grip = inViewNote(rt, ".opc-note-view-grip.mod-corner");
+				const r = grip?.getBoundingClientRect();
+				if (r) await handDrag(rt, grip, { x: r.left - 60, y: r.top + 130 });
+			},
+		},
+		{
+			title: "tut.noteviews.s3.title",
+			body: "tut.noteviews.s3.body",
+			task: "tut.noteviews.s3.task",
+			touch: "tut.noteviews.s3.touch",
+			enter: (rt) => void openViewNote(rt),
+			target: (rt) => inViewNote(rt, ".opc-note-view-box"),
+			check: (rt) => rt.seen("note-view-changed"),
+			demo: async (rt) => {
+				await openViewNote(rt);
+				for (let i = 0; i < 30 && !inViewNote(rt, ".opc-note-view-box.is-open"); i++) await rt.wait(100);
+				inViewNote(rt, ".opc-note-view-move")?.click();
+				await rt.wait(700);
+				const shield = inViewNote(rt, ".opc-note-view-shield");
+				const r = shield?.getBoundingClientRect();
+				if (r) await handDrag(rt, shield, { x: r.left + r.width / 2 - 120, y: r.top + r.height / 2 - 40 });
+				await rt.wait(600);
+				inViewNote(rt, ".opc-note-view-move")?.click();
+			},
+		},
+		{ title: "tut.noteviews.s4.title", body: "tut.noteviews.s4.body" },
+	],
+};
+
+/** A little library of our own, in Excalidraw's format. */
+const practiceLibrary = (t: TutorialRuntime["t"]) => {
+	const base = { angle: 0, strokeColor: "#1e1e1e", fillStyle: "solid", strokeWidth: 2, strokeStyle: "solid", roughness: 1, opacity: 100 };
+	const shapeOf = (type: string, seed: number, x: number, y: number, width: number, height: number, backgroundColor: string) => ({ ...base, type, seed, x, y, width, height, backgroundColor });
+	const line = (seed: number, points: [number, number][], backgroundColor = "transparent") => ({ ...base, type: "line", seed, x: 0, y: 0, width: Math.max(...points.map((p) => p[0])), height: Math.max(...points.map((p) => p[1])), points, backgroundColor });
+	const ray = (i: number): [number, number][] => [48, 66].map((r): [number, number] => [70 + r * Math.cos((i * Math.PI) / 4), 70 + r * Math.sin((i * Math.PI) / 4)]) as [number, number][];
+	return JSON.stringify({
+		type: "excalidrawlib",
+		version: 2,
+		libraryItems: [
+			{ name: t("tut.icons.sun"), elements: [shapeOf("ellipse", 11, 34, 34, 72, 72, "#ffd43b"), ...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => line(20 + i, ray(i)))] },
+			{ name: t("tut.icons.house"), elements: [shapeOf("rectangle", 31, 15, 60, 110, 80, "#ffc9c9"), line(32, [[5, 62], [70, 5], [135, 62], [5, 62]], "#e03131"), shapeOf("rectangle", 33, 58, 95, 26, 45, "#a5d8ff")] },
+			{ name: t("tut.icons.tree"), elements: [shapeOf("rectangle", 41, 48, 85, 18, 55, "#b08968"), shapeOf("ellipse", 42, 5, 5, 104, 92, "#8ce99a")] },
+		],
+	});
+};
+const ICONS_CONTROL = "opc-icon-libraries-control";
+const iconsOpen = () => !!inPopover(".opc-icons-list");
+const showIcons = async (rt: TutorialRuntime) => {
+	if (!iconsOpen()) controlButton(rt, ICONS_CONTROL)?.click();
+	for (let i = 0; i < 20 && !inPopover(".opc-icons-item img"); i++) await rt.wait(100);
+};
+
+/** The names of icons when the renaming step began. */
+let iconNames = "";
+
+const icons: TutorialDefinition = {
+	id: "icons",
+	icon: "library",
+	title: "tut.icons.title",
+	summary: "tut.icons.summary",
+	modules: ["icon-libraries"],
+	restoreSettings: [
+		{ module: "icon-libraries", key: "white" },
+		{ module: "icon-libraries", key: "names" },
+	],
+	board: (t) => ({ nodes: [title("ic-title", t("tut.icons.board.title"), 0, 0, 640, 80)], edges: [] }),
+	steps: [
+		{
+			title: "tut.icons.s1.title",
+			body: "tut.icons.s1.body",
+			task: "tut.icons.s1.task",
+			touch: "tut.icons.s1.touch",
+			target: (rt) => controlButton(rt, ICONS_CONTROL),
+			enter: (rt) => {
+				const ready = iconLibrariesHost.api?.practice(`${fileSafe(rt.t("tut.icons.library"))}.excalidrawlib`, practiceLibrary(rt.t));
+				rt.onEnd(() => void ready?.then((remove) => remove()));
+			},
+			check: iconsOpen,
+			demo: showIcons,
+		},
+		{
+			title: "tut.icons.s2.title",
+			body: "tut.icons.s2.body",
+			task: "tut.icons.s2.task",
+			touch: "tut.icons.s2.touch",
+			target: (rt) => controlButton(rt, ICONS_CONTROL),
+			check: (rt) => rt.seen("icon-added"),
+			demo: async (rt) => {
+				await showIcons(rt);
+				await rt.wait(600);
+				// The practice library's own icon, whatever else the user has.
+				const item = inPopover(`[data-library="${CSS.escape(fileSafe(rt.t("tut.icons.library")))}"] .opc-icons-item`);
+				item?.scrollIntoView({ block: "nearest" });
+				const at = rt.canvas.wrapperEl.getBoundingClientRect();
+				await handDrag(rt, item, { x: at.left + at.width / 2, y: at.top + at.height * 0.62 });
+			},
+		},
+		{
+			title: "tut.icons.white.title",
+			body: "tut.icons.white.body",
+			task: "tut.icons.white.task",
+			touch: "tut.icons.white.touch",
+			target: (rt) => inPopover(".opc-icons-white") ?? controlButton(rt, ICONS_CONTROL),
+			enter: (rt) => rt.setSetting("icon-libraries", "white", false),
+			check: (rt) => rt.setting("icon-libraries", "white") === true,
+			demo: async (rt) => {
+				await showIcons(rt);
+				await rt.wait(600);
+				inPopover(".opc-icons-white .checkbox-container")?.click();
+			},
+		},
+		{
+			title: "tut.icons.rename.title",
+			body: "tut.icons.rename.body",
+			task: "tut.icons.rename.task",
+			touch: "tut.icons.rename.touch",
+			target: (rt) => controlButton(rt, ICONS_CONTROL),
+			enter: (rt) => {
+				iconNames = JSON.stringify(rt.setting("icon-libraries", "names"));
+			},
+			check: (rt) => JSON.stringify(rt.setting("icon-libraries", "names")) !== iconNames,
+			demo: async (rt) => {
+				await showIcons(rt);
+				const item = inPopover(`[data-library="${CSS.escape(fileSafe(rt.t("tut.icons.library")))}"] .opc-icons-item`);
+				item?.scrollIntoView({ block: "nearest" });
+				await rt.wait(600);
+				item?.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2 }));
+				await rt.wait(700);
+				const input = inPopover(".opc-icons-rename input") as HTMLInputElement | null;
+				if (!input) return;
+				input.value = rt.t("tut.icons.rename.example");
+				await rt.wait(700);
+				pressKey(input, "Enter");
+			},
+		},
+		{ title: "tut.icons.s3.title", body: "tut.icons.s3.body" },
+	],
+};
+
+export const TUTORIALS: readonly TutorialDefinition[] = [basics, notes, shapes, edges, drawing, layers, present, presentLayers, mindmap, navigate, organize, markdown, select, blocks, vault, style, big, direction, pdf, pages, arrows, bars, images, file, columns, columnsDown, toc, autoHeaders, handwriting, paper, smartGroups, indent, fontSize, shortcuts, flowShapes, review, cardTools, comments, filterViews, looks, build, noteViews, icons];

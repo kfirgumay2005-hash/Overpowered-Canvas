@@ -753,3 +753,35 @@ Automated runtime checks of every item below were run in an isolated Obsidian 1.
 8. **Flashcards:** `---`, `?` and question → answer arrows; *Again* returns in the same round; the open
    board's cards come first. **Photos:** a board with many photos at far and near zoom.
 9. **Search:** a word typed almost right finds the card only when nothing matches exactly.
+
+## Boards inside notes, icon libraries (tutorials 42-43)
+
+1. **Copy as a view for a note** on a group; paste into a note: the box shows the group with its name.
+2. Drag the corner and both edges, in editing and in reading view; the link in the note changes, undo
+   works. **Move and zoom**: drag, wheel, pinch; press outside: the link changes.
+3. Edit the board in another tab: the box follows. The board's file is never written by a box.
+4. Double-click opens the board at that place; a link on a card opens its note.
+5. Restart with only the note open: the box is there, not the core's small map. A box inside a canvas
+   card, and a canvas that shows itself, stop after one level.
+6. Side bar → library button → **Import** two `.excalidrawlib` files at once; a file of another kind is
+   refused. Drag icons onto the board, also when the panel covers the file list; a tap places one in the
+   middle. Search, fold, remove (asks once more). The icons keep their original
+   colors in dark and light theme (white stays white). The link at the top opens Excalidraw's library page.
+   **White background behind icons**: icons on open boards change at once, kept after a restart, also in a
+   picture export. Right click (touch: hold) an icon: rename, search by the new name, empty it for the old one.
+7. iPad: pull an icon out sideways, scroll the list up and down; resize a box with a finger and the pen.
+
+## Top bar of tabs in Customize the bars
+
+1. A note, **Customize the bars** from the command palette (also with no canvas open): switch off items of
+   **Top bar outside canvases**; they leave every note, in editing and reading view, and stay off after a restart.
+   Canvases keep theirs, and the other way round. **Restore the bars** brings everything back.
+2. ⋮ menu of a note: **Canvas switch button only in canvases** (checked when on): notes lose the ⇄ button,
+   canvases keep it. Customize the bars and the *Switch button* setting say the same.
+
+## Emoji as pictures
+
+1. Nothing selected, or a card selected but not being edited: the picker has **Card** / **Picture** at its top,
+   and remembers the choice. While writing in a card it isn't there: the emoji goes in at the cursor.
+2. **Picture**: the emoji stands on the board without a card; several in a row line up. One undo step each.
+   A skin tone, a flag and a joined emoji (a family) come out whole. iPad: the pictures are drawn there too.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import data from "emoji-data";
-import { addNames, appendEmoji, offsetOf, parseEmoji, pushRecent, searchEmoji, withTone } from "./logic";
+import { emojiFileName, addNames, appendEmoji, offsetOf, parseEmoji, pushRecent, searchEmoji, withTone } from "./logic";
 
 const list = () => parseEmoji(data.core, data.en);
 
@@ -54,5 +54,12 @@ describe("tones, recent, insertion", () => {
 		expect(offsetOf("ab\ncde", { line: 1, ch: 2 })).toBe(5);
 		expect(offsetOf("ab\ncde", { line: 0, ch: 9 })).toBe(2);
 		expect(offsetOf("ab", { line: 5, ch: 1 })).toBe(1);
+	});
+});
+
+describe("emojiFileName", () => {
+	it("names every form of an emoji apart", () => {
+		expect(emojiFileName("😀")).toBe("1f600.png");
+		expect(emojiFileName("👍🏽")).toBe("1f44d-1f3fd.png");
 	});
 });

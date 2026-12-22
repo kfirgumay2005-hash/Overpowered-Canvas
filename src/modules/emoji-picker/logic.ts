@@ -123,3 +123,6 @@ export function offsetOf(text: string, pos: { line: number; ch: number }): numbe
 	for (let i = 0; i < Math.min(pos.line, lines.length - 1); i++) offset += lines[i]!.length + 1;
 	return Math.min(text.length, offset + Math.max(0, Math.min(pos.ch, lines[Math.min(pos.line, lines.length - 1)]?.length ?? 0)));
 }
+
+/** The file of an emoji's picture: its code points, safe on every system ("1f44d-1f3fd.png"). */
+export const emojiFileName = (emoji: string): string => `${Array.from(emoji, (c) => c.codePointAt(0)!.toString(16)).join("-")}.png`;

@@ -182,3 +182,18 @@ Choices made where the spec left room. Newest section first.
     and only the layers some stop reveals are managed, so presentations of canvases that never use
     it behave as before. The fade follows its own setting (0 = off), not the system's reduced
     motion, because it is an explicit choice of the presenter.
+
+## Boards inside notes, icon libraries
+
+- **The view is kept in the link** (`![[board.canvas#view=x,y,w,h|600x400]]`), not in our data: it moves
+  with the text, works with undo and sync, and without the plugin it is still a link to the board.
+- **A real board, not a picture**: it looks exactly like the canvas, with every module that changes looks.
+- **Icons are placed as SVG file cards** (stickers), not as shapes: a library icon is
+  made of many hand-drawn strokes. The price is that text inside an icon can't be edited. Libraries stay
+  `.excalidrawlib` files in the plugin's folder, so they sync and open in Excalidraw too.
+- **Icons keep their own colors in every theme.** Turning them over in a dark theme, as Excalidraw does, made
+  white areas black; the owner wants what the library's author drew. The panel shows them on a light tile.
+- **White behind icons is one switch in the panel for all of them**, not a mark on each card: the owner tried
+  the button on the card's toolbar and asked for this. Icons are known by their file, in the libraries' folder.
+- **Names given to icons are kept in the settings**, by the icon's drawing: library files stay as they came, so
+  importing one again still finds it, and libraries kept by Excalidraw are never written.
