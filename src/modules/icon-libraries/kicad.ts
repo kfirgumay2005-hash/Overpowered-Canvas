@@ -28,7 +28,8 @@ export interface KicadSymbol {
 	nameGap: number;
 }
 
-type Fill = "none" | "tint" | "solid" | string;
+/** "none", "tint", "solid", or a color. */
+type Fill = string;
 type Shape =
 	| { k: "line"; pts: Pt[]; w: number; fill: Fill }
 	| { k: "curve"; pts: Pt[]; w: number; fill: Fill }

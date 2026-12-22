@@ -145,8 +145,15 @@ body.opc-mod-circuits .opc-joint {
 	pointer-events: none;
 }
 body.opc-mod-circuits .opc-joint .canvas-node-container {
-	clip-path: circle(11px);
+	/* Round corners take no presses either. */
+	width: 22px;
+	height: 22px;
+	margin: 9px;
+	border-radius: 50%;
 	pointer-events: auto;
+}
+body.opc-mod-circuits .opc-joint .canvas-node-content-blocker {
+	border-radius: 50%;
 }
 /* The user's colors, over the ones written in the drawing (see drawSymbol). */
 body.opc-mod-circuits .opc-symbol-own-lines .opc-icon-drawing [stroke="#c25450"] {

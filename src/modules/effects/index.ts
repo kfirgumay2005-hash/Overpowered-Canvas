@@ -120,7 +120,7 @@ export const effectsModule = defineModule<EffectSettings>({
 								const [what, value] = id.split(":") as ["card" | "edge", string];
 								if (value === "none") return void under.createDiv({ cls: "opc-effect-hint", text: t("effects.colors.hint") });
 								const effect = value as Effect;
-								const items = what === "card" ? nodes.map((n) => ({ el: n.nodeEl as HTMLElement | SVGElement, now: ctx.data.node(n).get().effect as Effect | undefined, colors: ctx.data.node(n).get().effectColors })) : edges.map((e) => ({ el: e.lineGroupEl as HTMLElement | SVGElement, now: ctx.data.edge(e).get().flow as Effect | undefined, colors: ctx.data.edge(e).get().flowColors }));
+								const items: { el: HTMLElement | SVGElement; now?: Effect; colors?: PartColors }[] = what === "card" ? nodes.map((n) => ({ el: n.nodeEl, now: ctx.data.node(n).get().effect, colors: ctx.data.node(n).get().effectColors })) : edges.map((e) => ({ el: e.lineGroupEl, now: ctx.data.edge(e).get().flow, colors: ctx.data.edge(e).get().flowColors }));
 								const first = items[0]!;
 								let colors: PartColors = { ...(first.now === effect ? first.colors : ctx.settings.colors[effect]) };
 								under.createDiv({ cls: "opc-picker-title", text: t("effects.colors", { effect: t(`effects.${effect}`) }) });

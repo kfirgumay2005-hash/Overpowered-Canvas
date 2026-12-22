@@ -51,8 +51,6 @@ const paint = (el: HTMLElement, colors: SymbolColors | undefined) => {
 type PinHit = PinPlace & { node: CanvasNodeLike };
 /** Where a wire is held: a pin, or the side of a card that isn't a symbol. */
 type WireEnd = Point & { node: CanvasNodeLike; side: EdgeSide; id?: string; free?: boolean };
-/** Where a wire can end: a pin, a card's side, or the middle of another wire. */
-type Target = Omit<WireEnd, "x" | "y"> | { edge: CanvasEdgeLike; tap: Tap };
 /** A wire whose end is moved to another place. */
 interface Moved {
 	edge: CanvasEdgeLike;

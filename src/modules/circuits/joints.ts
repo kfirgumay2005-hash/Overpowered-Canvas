@@ -5,7 +5,7 @@ import type { Point } from "../../internals/types";
 import type { Tap } from "./pins";
 
 type Extra = Partial<OpcEdge>;
-const extraOf = (edge: CanvasEdgeData): Extra => (edge[SCHEMA_KEY] ?? {}) as Extra;
+const extraOf = (edge: CanvasEdgeData): Extra => edge[SCHEMA_KEY] ?? {};
 
 /** An edge with other extra data; what is undefined or empty is left out. */
 function withExtra(edge: CanvasEdgeData, change: Extra): CanvasEdgeData {

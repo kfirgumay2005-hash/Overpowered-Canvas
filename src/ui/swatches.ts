@@ -16,7 +16,7 @@ export function toHex(css: string, el: Element): string {
 	probe.style.color = css.replace(/var\((--[\w-]+)\)/g, (_, name: string) => getComputedStyle(el).getPropertyValue(name).trim() || "#808080");
 	const color = getComputedStyle(probe).color;
 	probe.remove();
-	const g = doc.createElement("canvas").getContext("2d", { willReadFrequently: true });
+	const g = createEl("canvas").getContext("2d", { willReadFrequently: true });
 	if (!g) return "#808080";
 	g.fillStyle = color;
 	g.fillRect(0, 0, 1, 1);

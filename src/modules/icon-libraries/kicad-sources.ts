@@ -28,8 +28,9 @@ interface Fs {
 }
 /** Only on computers: these files are outside the vault, so there is no other way to them. */
 const fs = (): Fs["promises"] | null => {
-	const require = (window as unknown as { require?: (m: string) => unknown }).require;
-	return Platform.isDesktopApp && require ? (require("fs") as Fs).promises : null;
+	if (!Platform.isDesktopApp) return null;
+	const nodeRequire = (window as unknown as { require?: (m: string) => unknown }).require;
+	return nodeRequire ? (nodeRequire("fs") as Fs).promises : null;
 };
 const env = (name: string): string => (window as unknown as { process?: { env?: Record<string, string | undefined> } }).process?.env?.[name] ?? "";
 
