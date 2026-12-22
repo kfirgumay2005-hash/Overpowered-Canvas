@@ -829,3 +829,4 @@ Automated runtime checks of every item below were run in an isolated Obsidian 1.
 16. KiCad tab → **Basic libraries** (also on iPad): six libraries. **From KiCad on this computer** (computers only): a
     list with the common ones checked; without KiCad a notice says what to do.
 17. Paint bucket in the toolbar of a symbol (or several): lines, body, pin names, numbers, label. Turning keeps them.
+18. Number and value: the unit, prefix and sign buttons write at the caret of the field in use; on iPad the keyboard stays.

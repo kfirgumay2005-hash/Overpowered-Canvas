@@ -1405,7 +1405,7 @@ export const tutorialsZh: Record<keyof typeof tutorialsEn, string> = {
 	"tut.circuits.s3.body": "选中一个符号，它的工具栏中有 **旋转符号** 和 **镜像符号**。导线会随之移动，文字始终可读。",
 	"tut.circuits.s3.task": "选中电阻并旋转它。",
 	"tut.circuits.s4.title": "写明它是什么",
-	"tut.circuits.s4.body": "新符号会得到下一个空闲编号：R1、R2…… 工具栏中的标签按钮会打开两个输入框：**编号** 和 **数值**，例如 10kΩ。\n\n旁边的 **油漆桶** 可更改符号的颜色：线条、主体、引脚名称、编号和标签。选中多个符号即可一起上色。",
+	"tut.circuits.s4.body": "新符号会得到下一个空闲编号：R1、R2…… 工具栏中的标签按钮会打开两个输入框：**编号** 和 **数值**，例如 10kΩ。输入框下方的按钮可插入单位、词头和符号，例如 Ω、µ 和 ±。\n\n旁边的 **油漆桶** 可更改符号的颜色：线条、主体、引脚名称、编号和标签。选中多个符号即可一起上色。",
 	"tut.circuits.s4.task": "给电阻填写一个数值。",
 	"tut.circuits.s4.example": "220Ω",
 	"tut.circuits.join.title": "连接导线",

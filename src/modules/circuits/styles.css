@@ -168,3 +168,24 @@ body.opc-mod-circuits .opc-symbol-own-numbers .opc-icon-drawing text[fill="#c254
 body.opc-mod-circuits .opc-symbol-own-label :is(.opc-symbol-label, .opc-symbol-value) {
 	color: var(--opc-symbol-label);
 }
+/* Units and signs to put into the value of a part. */
+.opc-unit-symbols {
+	margin-bottom: var(--size-4-4);
+}
+.opc-unit-symbols-title {
+	margin: var(--size-4-2) 0 var(--size-4-1);
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+}
+.opc-unit-symbols-row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--size-4-1);
+	direction: ltr;
+}
+.opc-unit-symbol {
+	min-width: 36px;
+	height: 32px;
+	padding: 0 var(--size-4-2);
+	font-size: var(--font-ui-medium);
+}

@@ -1406,7 +1406,7 @@ export const tutorialsEn = {
 	"tut.circuits.s3.body": "Select a symbol: its toolbar has **Turn** and **Mirror**. The wires follow, and the text stays readable.",
 	"tut.circuits.s3.task": "Select the resistor and turn it.",
 	"tut.circuits.s4.title": "Say what it is",
-	"tut.circuits.s4.body": "A new symbol gets the next free number: R1, R2… The tag button in its toolbar opens two fields: its **number** and its **value**, for example 10kΩ.\n\nThe **paint bucket** beside it changes the colors of the symbol: lines, body, pin names, numbers and label. Select several symbols to color them together.",
+	"tut.circuits.s4.body": "A new symbol gets the next free number: R1, R2… The tag button in its toolbar opens two fields: its **number** and its **value**, for example 10kΩ. The buttons below the fields put in units, prefixes and signs, such as Ω, µ and ±.\n\nThe **paint bucket** beside it changes the colors of the symbol: lines, body, pin names, numbers and label. Select several symbols to color them together.",
 	"tut.circuits.s4.task": "Give the resistor a value.",
 	"tut.circuits.s4.example": "220Ω",
 	"tut.circuits.join.title": "Join wires",
