@@ -199,3 +199,14 @@ Choices made where the spec left room. Newest section first.
   unless the user turns on writing them there too. Then every library file in the vault with that drawing gets the
   name, and the name it had is remembered. A library is recognized by its drawings, so a renamed one still counts
   as known when it is imported again.
+
+## Circuits (KiCad symbols and wires)
+
+- **KiCad libraries are read by the icon libraries module**, in the same panel: a symbol is an icon that also has
+  pins. Files stay `.kicad_sym`, only without the white space that lines them up (a quarter to a half less).
+- **A symbol on the board is an SVG picture card, a wire is an ordinary edge** (`route: "orthogonal"`, no
+  arrowhead, `pins`). Without the plugin both are still there. The pins are copied into the card, so wires don't need
+  the library; only turning and mirroring do.
+- **Turning draws a new picture instead of rotating the card**: the text stays readable, and card and pins stay in
+  line with the canvas grid (1.27 mm = 20 units).
+- **Not done**: junctions between wires, checks of the circuit, netlists, export to KiCad, the old `.lib` format.

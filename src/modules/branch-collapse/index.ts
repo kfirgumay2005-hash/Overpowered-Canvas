@@ -64,9 +64,9 @@ export const branchCollapseModule = defineModule({
 				const n = canvas.nodes.get(id);
 				if (n && canvas.selection.has(n)) canvas.deselect(n);
 			}
-			// Badges: on every card that has children (hidden cards' badges don't matter).
+			// Badges: on every card that has children (hidden cards' badges don't matter). Wires make no children.
 			for (const node of canvas.nodes.values()) {
-				const kids = nodeType(node) === "group" ? [] : childrenOf(edges, node.id);
+				const kids = nodeType(node) === "group" || ctx.data.node(node).get().symbol ? [] : childrenOf(edges, node.id);
 				let badge = node.nodeEl.querySelector<HTMLElement>(":scope > .opc-branch-toggle");
 				if (kids.length === 0) {
 					badge?.remove();

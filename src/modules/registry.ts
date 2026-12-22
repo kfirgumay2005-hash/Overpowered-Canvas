@@ -82,6 +82,7 @@ import { pinnedCardsModule } from "./pinned-cards";
 import { stickersModule } from "./stickers";
 import { removedCardsModule } from "./removed-cards";
 import { iconLibrariesModule } from "./icon-libraries";
+import { circuitsModule } from "./circuits";
 import { noteViewsModule } from "./note-views";
 
 /** Every feature module, in display order within its settings group. */
@@ -151,6 +152,7 @@ export const MODULES: readonly AnyModule[] = [
 	stickyNotesModule,
 	stickersModule,
 	iconLibrariesModule,
+	circuitsModule,
 	floatingTextModule,
 	infiniteLinesModule,
 	imageCropModule,

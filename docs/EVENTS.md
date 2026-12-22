@@ -110,6 +110,8 @@ read-only unless you know the internals. Payloads are listed below; types are in
 | `sticker-added` | canvas, node |
 | `icon-library-imported` | path (of the library in the vault), icons (how many) |
 | `icon-added` | canvas, node (an icon of a library put on the board) |
+| `wire-added` | canvas, edge (drawn from a pin of a circuit symbol) |
+| `symbol-turned` | canvas, node (a circuit symbol was turned or mirrored) |
 | `note-view-copied` | canvas, link (the embed put on the clipboard) |
 | `note-view-changed` | canvasFile, notePath (a view in a note was resized or moved) |
 | `board-exported` | canvas, format, path |

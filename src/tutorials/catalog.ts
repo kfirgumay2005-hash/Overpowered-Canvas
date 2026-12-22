@@ -3,7 +3,7 @@
  * checked on the live board; "Show me" does the task for the user, on the same board.
  */
 import type { CanvasEdgeData, CanvasFileData, CanvasNodeData } from "../data/json-canvas";
-import { SCHEMA_KEY, type LayerInfo, type OpcRoot, type ShapeName } from "../data/schema";
+import { SCHEMA_KEY, type LayerInfo, type OpcEdge, type OpcNode, type OpcRoot, type ShapeName } from "../data/schema";
 import { builtinTemplate } from "../modules/board-templates/builtins";
 import { reid, translate as shiftData } from "../modules/board-templates/logic";
 import { STICKY_COLORS } from "../modules/sticky-notes/logic";
@@ -13,6 +13,7 @@ import { CHILD_SHAPES } from "../modules/mindmap";
 import { parseFontSize } from "../modules/note-font-size/logic";
 import { reviewSnapshot } from "../modules/flowchart-review";
 import { iconLibrariesHost } from "../modules/icon-libraries/api";
+import { drawSymbol, parseSymbols } from "../modules/icon-libraries/kicad";
 import { BARS_TUTORIAL } from "./runner";
 import { added, addedEdges, arrow, card, count, edge, edgesOf, ellipsePoints, extraOf, findNode, group, ink, kindOf, nodesOf, practicePdf, randomId, shape, sticky, strokeCount, title } from "./board";
 import type { Translate } from "../i18n";
@@ -5527,4 +5528,108 @@ const icons: TutorialDefinition = {
 	],
 };
 
-export const TUTORIALS: readonly TutorialDefinition[] = [basics, notes, shapes, edges, drawing, layers, present, presentLayers, mindmap, navigate, organize, markdown, select, blocks, vault, style, big, direction, pdf, pages, arrows, bars, images, file, columns, columnsDown, toc, autoHeaders, handwriting, paper, smartGroups, indent, fontSize, shortcuts, flowShapes, review, cardTools, comments, filterViews, looks, build, noteViews, icons];
+/** Three symbols of our own, in KiCad's format. */
+const practiceSymbols = (t: TutorialRuntime["t"]): string => {
+	const pin = (n: number, y: number, a: number, length: number) => `(pin passive line (at 0 ${y} ${a}) (length ${length}) (name "") (number "${n}"))`;
+	const line = (w: number, ...pts: [number, number][]) => `(polyline (pts ${pts.map(([x, y]) => `(xy ${x} ${y})`).join(" ")}) (stroke (width ${w})))`;
+	const symbol = (name: string, ref: string, body: string) =>
+		`(symbol ${JSON.stringify(name)} (pin_numbers (hide yes)) (property "Reference" "${ref}") (symbol "${ref}_0_1" ${body}) (symbol "${ref}_1_1" ${pin(1, 5.08, 270, 2.54)} ${pin(2, -5.08, 90, 2.54)}))`;
+	return `(kicad_symbol_lib (version 20231120) (generator "overpowered_canvas")
+${symbol(t("tut.circuits.battery"), "BT", `${line(0.254, [0, 2.54], [0, 0.762])} ${line(0.254, [-2.54, 0.762], [2.54, 0.762])} ${line(0.508, [-1.27, -0.762], [1.27, -0.762])} ${line(0.254, [0, -0.762], [0, -2.54])} ${line(0.254, [1.27, 2.032], [2.286, 2.032])} ${line(0.254, [1.778, 2.54], [1.778, 1.524])}`)}
+${symbol(t("tut.circuits.resistor"), "R", "(rectangle (start -1.016 2.54) (end 1.016 -2.54) (stroke (width 0.254)) (fill (type background)))")}
+${symbol(t("tut.circuits.lamp"), "LA", `(circle (center 0 0) (radius 2.54) (stroke (width 0.254)) (fill (type background))) ${line(0.254, [-1.778, 1.778], [1.778, -1.778])} ${line(0.254, [-1.778, -1.778], [1.778, 1.778])}`)})`;
+};
+const symbolFile = (name: string) => `${fileSafe(name)}.svg`;
+const circuitLibrary = (t: TutorialRuntime["t"]) => fileSafe(t("tut.circuits.library"));
+const symbolIn = (n: CanvasNodeData) => extraOf(n).symbol as OpcNode["symbol"];
+const placedSymbols = (data: CanvasFileData) => count(data, (n) => !!symbolIn(n));
+const wires = (data: CanvasFileData) => edgesOf(data).filter((e) => {
+	const pins = extraOf(e).pins as OpcEdge["pins"];
+	return !!pins?.from && !!pins.to;
+}).length;
+/** A place on the screen, from a pin of a symbol. */
+const pinOnScreen = (rt: TutorialRuntime, id: string, which: number) => {
+	const r = rt.node(id)?.nodeEl.querySelectorAll(".opc-symbol-pin")[which]?.getBoundingClientRect();
+	return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null;
+};
+
+const circuits: TutorialDefinition = {
+	id: "circuits",
+	icon: "circuit-board",
+	title: "tut.circuits.title",
+	summary: "tut.circuits.summary",
+	modules: ["icon-libraries", "circuits"],
+	files: (t) => (parseSymbols(practiceSymbols(t)) ?? []).slice(0, 2).map((icon) => ({ path: symbolFile(icon.name), content: drawSymbol(icon.symbol!).svg })),
+	board: (t, folder) => {
+		const [battery, resistor] = parseSymbols(practiceSymbols(t)) ?? [];
+		const place = (id: string, icon: typeof battery, x: number, y: number, label: string): CanvasNodeData => {
+			const { width, height, pins } = drawSymbol(icon!.symbol!);
+			return { ...fileCard(id, `${folder}/${symbolFile(icon!.name)}`, x, y, width, height), [SCHEMA_KEY]: { sticker: true, symbol: { w: width, h: height, pins, lib: circuitLibrary(t), name: icon!.symbol!.name, label } } };
+		};
+		return { nodes: [title("ci-title", t("tut.circuits.board.title"), 0, -160, 640, 80), place("ci-bat", battery, 60, 80, "BT1 9V"), place("ci-r", resistor, 280, 0, "R1")], edges: [] };
+	},
+	steps: [
+		{
+			title: "tut.circuits.s1.title",
+			body: "tut.circuits.s1.body",
+			task: "tut.circuits.s1.task",
+			touch: "tut.circuits.s1.touch",
+			target: (rt) => controlButton(rt, ICONS_CONTROL),
+			enter: (rt) => {
+				const ready = iconLibrariesHost.api?.practice(`${circuitLibrary(rt.t)}.kicad_sym`, practiceSymbols(rt.t));
+				rt.onEnd(() => void ready?.then((remove) => remove()));
+			},
+			check: (rt) => placedSymbols(rt.now()) > placedSymbols(rt.before),
+			demo: async (rt) => {
+				await showIcons(rt);
+				await rt.wait(500);
+				const item = [...activeDocument.querySelectorAll<HTMLElement>(`[data-library="${CSS.escape(circuitLibrary(rt.t))}"] .opc-icons-item`)].at(-1);
+				item?.scrollIntoView({ block: "nearest" });
+				await rt.wait(300);
+				const r = rt.node("ci-r")?.nodeEl.getBoundingClientRect();
+				if (r) await handDrag(rt, item, { x: r.right + r.height, y: r.top + r.height });
+				if (iconsOpen()) controlButton(rt, ICONS_CONTROL)?.click();
+			},
+		},
+		{
+			title: "tut.circuits.s2.title",
+			body: "tut.circuits.s2.body",
+			task: "tut.circuits.s2.task",
+			touch: "tut.circuits.s2.touch",
+			target: markCards("ci-bat", "ci-r"),
+			check: (rt) => wires(rt.now()) > wires(rt.before),
+			demo: async (rt) => {
+				const from = rt.node("ci-bat")?.nodeEl.querySelector<HTMLElement>(".opc-symbol-pin");
+				const to = pinOnScreen(rt, "ci-r", 0);
+				if (from && to) await handDrag(rt, from, to);
+			},
+		},
+		{
+			title: "tut.circuits.s3.title",
+			body: "tut.circuits.s3.body",
+			task: "tut.circuits.s3.task",
+			target: ".canvas-menu",
+			enter: (rt) => rt.select(["ci-r"]),
+			check: (rt) => rt.seen("symbol-turned"),
+			demo: (rt) => {
+				rt.select(["ci-r"]);
+				rt.command("circuits:turn");
+			},
+		},
+		{
+			title: "tut.circuits.s4.title",
+			body: "tut.circuits.s4.body",
+			task: "tut.circuits.s4.task",
+			target: ".canvas-menu",
+			enter: (rt) => rt.select(["ci-r"]),
+			check: (rt) => changedAny(rt, (n) => symbolIn(n)?.label),
+			demo: (rt) => {
+				const symbol = rt.extra("ci-r").symbol;
+				if (symbol) setExtra(rt, "ci-r", { symbol: { ...symbol, label: rt.t("tut.circuits.s4.example") } });
+			},
+		},
+		{ title: "tut.circuits.s5.title", body: "tut.circuits.s5.body" },
+	],
+};
+
+export const TUTORIALS: readonly TutorialDefinition[] = [basics, notes, shapes, edges, drawing, layers, present, presentLayers, mindmap, navigate, organize, markdown, select, blocks, vault, style, big, direction, pdf, pages, arrows, bars, images, file, columns, columnsDown, toc, autoHeaders, handwriting, paper, smartGroups, indent, fontSize, shortcuts, flowShapes, review, cardTools, comments, filterViews, looks, build, noteViews, icons, circuits];

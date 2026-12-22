@@ -431,7 +431,29 @@ export interface OpcNode {
 	/** A web page card shown as a title, text and picture (absent: the live page). */
 	preview?: LinkPreview;
 	/** A picture without a card around it. */
+	symbol?: SymbolInfo;
 	sticker?: boolean;
+}
+
+/** Quarter turns, clockwise. */
+export type SymbolTurn = 0 | 90 | 180 | 270;
+/** A pin: its number, its place in the symbol's own size, the side a wire leaves it on. */
+export type SymbolPin = [id: string, x: number, y: number, side: EdgeSide];
+
+/** A circuit symbol (on a picture card): what wires connect to, and where it came from. */
+export interface SymbolInfo {
+	/** The size its pins are measured in. */
+	w: number;
+	h: number;
+	pins: SymbolPin[];
+	/** Its library (the file's name) and its name there, to draw it turned. */
+	lib: string;
+	name: string;
+	unit?: number;
+	turn?: SymbolTurn;
+	mirror?: boolean;
+	/** Written beside it: "R1 10k". */
+	label?: string;
 }
 
 export interface OpcEdge {
@@ -451,6 +473,8 @@ export interface OpcEdge {
 	auto?: boolean;
 	/** `route` was set by auto layout because no side gave a clear path; a later layout may undo it. */
 	bent?: boolean;
+	/** The pins of circuit symbols its ends are on. */
+	pins?: { from?: string; to?: string };
 	/** Dots or dashes running along the edge in its direction. */
 	flow?: EdgeFlow;
 }

@@ -1,0 +1,89 @@
+body.opc-mod-circuits .opc-symbol-marks {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+}
+/* A pin is where a wire can start. */
+body.opc-mod-circuits .opc-symbol-pin {
+	position: absolute;
+	width: 9px;
+	height: 9px;
+	border: 1.5px solid var(--text-muted);
+	border-radius: 50%;
+	opacity: 0.55;
+	transform: translate(-50%, -50%);
+}
+body.opc-mod-circuits .opc-symbol:hover .opc-symbol-pin,
+body.opc-mod-circuits .opc-wiring .opc-symbol-pin {
+	border-color: var(--color-accent);
+	opacity: 1;
+}
+body.opc-mod-circuits .canvas-wrapper.mod-readonly .opc-symbol-pin,
+body.opc-mod-circuits .opc-note-view-stage .opc-symbol-pin {
+	display: none;
+}
+body.opc-mod-circuits .canvas-wrapper:is(.opc-on-pin, .opc-wiring),
+body.opc-mod-circuits .canvas-wrapper:is(.opc-on-pin, .opc-wiring) :is(.canvas-node, .canvas-node-resizer, .canvas-node-connection-point, .canvas-node-content-blocker) {
+	cursor: crosshair;
+}
+body.opc-mod-circuits .opc-symbol-label {
+	position: absolute;
+	color: var(--text-normal);
+	font-size: 18px;
+	line-height: 1.2;
+	white-space: nowrap;
+}
+body.opc-mod-circuits .opc-symbol-label.is-right {
+	left: calc(100% + 6px);
+	top: 50%;
+	transform: translateY(-50%);
+}
+body.opc-mod-circuits .opc-symbol-label.is-left {
+	right: calc(100% + 6px);
+	top: 50%;
+	transform: translateY(-50%);
+}
+body.opc-mod-circuits .opc-symbol-label.is-top {
+	bottom: calc(100% + 4px);
+	left: 50%;
+	transform: translateX(-50%);
+}
+body.opc-mod-circuits .opc-symbol-label.is-bottom {
+	top: calc(100% + 4px);
+	left: 50%;
+	transform: translateX(-50%);
+}
+body.opc-mod-circuits .opc-symbol-label.is-corner {
+	bottom: calc(100% + 4px);
+	left: 0;
+}
+body.opc-mod-circuits .opc-wire-draft {
+	position: absolute;
+	top: 0;
+	left: 0;
+	z-index: 100000;
+	width: 1px;
+	height: 1px;
+	overflow: visible;
+	pointer-events: none;
+}
+body.opc-mod-circuits .opc-wire-draft path {
+	fill: none;
+	stroke: var(--color-accent);
+	stroke-width: 3px;
+	stroke-linejoin: round;
+}
+body.opc-mod-circuits .opc-wire-draft circle {
+	fill: none;
+	stroke: var(--color-accent);
+	stroke-width: 2px;
+	opacity: 0.5;
+}
+body.opc-mod-circuits .opc-wire-draft circle.is-on {
+	fill: var(--color-accent);
+	opacity: 1;
+}
+/* The wire whose end is being moved, until it has a new place. */
+body.opc-mod-circuits .opc-wire-moving {
+	opacity: 0.25;
+}

@@ -6,6 +6,7 @@
  */
 import { getStroke } from "perfect-freehand";
 import { RoughGenerator } from "roughjs/bin/generator";
+import type { KicadSymbol } from "./kicad";
 import type { Drawable, Op, Options } from "roughjs/bin/core";
 
 type Raw = Record<string, unknown>;
@@ -15,6 +16,8 @@ export interface LibraryIcon {
 	/** Empty when the library gives none. */
 	name: string;
 	elements: Raw[];
+	/** A symbol of a KiCad library: it has pins, and is drawn by kicad.ts. */
+	symbol?: KicadSymbol;
 }
 
 export interface Picture {
@@ -103,7 +106,7 @@ const LIMIT = 1e6;
 const num = (x: unknown, fallback = 0): number => (typeof x === "number" && Number.isFinite(x) ? Math.max(-LIMIT, Math.min(LIMIT, x)) : fallback);
 const color = (x: unknown, fallback: string): string => (typeof x === "string" && /^(#[0-9a-f]{3,8}|[a-z]{3,30}|(rgb|hsl)a?\([\d.,%\s/]{3,40}\))$/i.test(x) ? x : fallback);
 const points = (e: Raw): Pt[] => (Array.isArray(e.points) ? e.points.filter((p): p is number[] => Array.isArray(p) && p.length >= 2).map((p): Pt => [num(p[0]), num(p[1])]) : []);
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!).replace(/[^\t\n\x20-\uFFFF]/g, "");
+export const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!).replace(/[^\t\n\x20-\uFFFF]/g, "");
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
 // ---------- drawing like Excalidraw ----------

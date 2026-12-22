@@ -1,11 +1,13 @@
 import { Notice, setIcon, setTooltip, ToggleComponent } from "obsidian";
 import { defineModule } from "../../core/module";
+import type { SymbolInfo } from "../../data/schema";
 import { logError } from "../../core/log";
 import type { CanvasLike, CanvasNodeLike, Point } from "../../internals/types";
 import { closePicker, showPopover } from "../../ui/picker";
 import { canvasCommand, isImageCard, mutate, randomId, sideButton } from "../shared";
 import { iconLibrariesHost } from "./api";
 import { iconName, type LibraryIcon } from "./excalidraw";
+import { drawSymbol, type Drawn, type KicadSymbol } from "./kicad";
 import { LibraryStore, type Library } from "./store";
 
 const CONTROL = "opc-icon-libraries-control";
@@ -15,10 +17,12 @@ const DRAG_PX = 6;
 const HOLD_MS = 550;
 /** Tiny icons (a check mark) start at a size one can grab. */
 const MIN_SIDE = 40;
-/** Pictures are drawn a few at a time, so a large library opens at once. */
-const BATCH_MS = 12;
+/** Symbols are placed with their pins on this grid. */
+const PIN_GRID = 20;
 /** Where Excalidraw's users share their libraries. */
 const LIBRARIES_URL = "https://libraries.excalidraw.com/";
+/** KiCad's own libraries, one download each. */
+const SYMBOLS_URL = "https://kicad.github.io/symbols/";
 
 interface IconLibrariesSettings {
 	/** White behind every library icon on the boards. */
@@ -34,7 +38,17 @@ interface IconLibrariesSettings {
 const texts = (raw: unknown, empty: boolean): Record<string, string> =>
 	typeof raw === "object" && raw !== null ? Object.fromEntries(Object.entries(raw).filter((e): e is [string, string] => typeof e[1] === "string" && (empty || !!e[1]))) : {};
 
-/** Excalidraw libraries: import them from the side bar, drag their icons onto the board. */
+const infoOf = (lib: string, symbol: KicadSymbol, drawn: Drawn, more: Partial<SymbolInfo>): SymbolInfo => ({
+	w: drawn.width,
+	h: drawn.height,
+	pins: drawn.pins,
+	lib,
+	name: symbol.name,
+	...(symbol.unit ? { unit: symbol.unit } : {}),
+	...more,
+});
+
+/** Excalidraw and KiCad libraries: import them from the side bar, drag their icons onto the board. */
 export const iconLibrariesModule = defineModule<IconLibrariesSettings>({
 	id: "icon-libraries",
 	name: "iconLibraries.name",
@@ -57,6 +71,7 @@ export const iconLibrariesModule = defineModule<IconLibrariesSettings>({
 
 		const sizeOf = (icon: LibraryIcon) => {
 			const { width, height } = store.picture(icon);
+			if (icon.symbol) return { width, height };
 			const k = Math.max(1, MIN_SIDE / Math.max(width, height));
 			return { width: Math.round(width * k), height: Math.round(height * k) };
 		};
@@ -86,12 +101,33 @@ export const iconLibrariesModule = defineModule<IconLibrariesSettings>({
 		const icons = new Set<CanvasNodeLike>();
 		const whiten = (node: CanvasNodeLike) => node.nodeEl.toggleClass("opc-icon-white", ctx.settings.white);
 
+		/** "R" → "R3" on a board that has R1 and R2; a power symbol is called what it is. */
+		const labelFor = (canvas: CanvasLike, symbol: KicadSymbol): string => {
+			if (symbol.power || !symbol.ref) return symbol.name;
+			let last = 0;
+			for (const n of canvas.nodes.values()) {
+				const label = ctx.data.node(n).get().symbol?.label;
+				if (label?.startsWith(symbol.ref)) last = Math.max(last, Number(/^\d+/.exec(label.slice(symbol.ref.length))?.[0] ?? 0));
+			}
+			return `${symbol.ref}${last + 1}`;
+		};
+
 		const place = async (canvas: CanvasLike, library: Library, name: string, icon: LibraryIcon, at: Point) => {
 			try {
-				const file = await store.fileOf(library, name, icon);
+				const picture = store.picture(icon);
+				const file = await store.fileOf(library, name, picture.svg);
 				const { width, height } = sizeOf(icon);
 				const id = randomId();
-				mutate(ctx, canvas, () => canvas.importData({ nodes: [{ id, type: "file", file: file.path, x: Math.round(at.x - width / 2), y: Math.round(at.y - height / 2), width, height, "x-opc": { sticker: true } }], edges: [] }, false));
+				let x = Math.round(at.x - width / 2);
+				let y = Math.round(at.y - height / 2);
+				let symbol: SymbolInfo | undefined;
+				if (icon.symbol) {
+					const drawn = picture as Drawn;
+					symbol = infoOf(library.file.basename, icon.symbol, drawn, { label: labelFor(canvas, icon.symbol) });
+					x = Math.round((x + drawn.origin[0]) / PIN_GRID) * PIN_GRID - drawn.origin[0];
+					y = Math.round((y + drawn.origin[1]) / PIN_GRID) * PIN_GRID - drawn.origin[1];
+				}
+				mutate(ctx, canvas, () => canvas.importData({ nodes: [{ id, type: "file", file: file.path, x, y, width, height, "x-opc": { sticker: true, ...(symbol ? { symbol } : {}) } }], edges: [] }, false));
 				const node = canvas.nodes.get(id);
 				if (!node) return;
 				canvas.selectOnly(node);
@@ -211,6 +247,7 @@ export const iconLibrariesModule = defineModule<IconLibrariesSettings>({
 		const panel = (canvas: CanvasLike, anchor: HTMLElement) => {
 			if (canvas.readonly) return void new Notice(t("iconLibraries.readOnly"));
 			const folded = new Set<string>();
+			let stopPainting = () => {};
 			panelBoard = canvas;
 			showPopover(
 				anchor,
@@ -225,6 +262,9 @@ export const iconLibrariesModule = defineModule<IconLibrariesSettings>({
 					const get = top.createEl("a", { cls: "opc-icons-get", href: LIBRARIES_URL, attr: { target: "_blank", rel: "noopener" } });
 					setIcon(get.createSpan(), "download");
 					get.createSpan({ text: t("iconLibraries.get") });
+					const symbols = top.createEl("a", { cls: "opc-icons-get", href: SYMBOLS_URL, attr: { target: "_blank", rel: "noopener" } });
+					setIcon(symbols.createSpan(), "circuit-board");
+					symbols.createSpan({ text: t("iconLibraries.getSymbols") });
 					const white = el.createEl("label", { cls: "opc-icons-switch opc-icons-white" });
 					white.createSpan({ text: t("iconLibraries.white") });
 					new ToggleComponent(white).setValue(ctx.settings.white).onChange((on) => void ctx.updateSettings({ white: on }));
@@ -234,6 +274,20 @@ export const iconLibrariesModule = defineModule<IconLibrariesSettings>({
 					new ToggleComponent(inFiles).setValue(ctx.settings.inFiles).onChange((on) => void ctx.updateSettings({ inFiles: on }).then(writeNames));
 					const list = el.createDiv({ cls: "opc-icons-list" });
 					let turn = 0;
+					// Pictures are drawn when they come into view: a library can hold hundreds.
+					const later = new Map<Element, () => void>();
+					const seen = new IntersectionObserver(
+						(entries) => {
+							for (const e of entries) {
+								if (!e.isIntersecting) continue;
+								seen.unobserve(e.target);
+								later.get(e.target)?.();
+								later.delete(e.target);
+							}
+						},
+						{ root: list, rootMargin: "120px" },
+					);
+					stopPainting = () => seen.disconnect();
 
 					/** A line under the list to give an icon another name; emptied, the icon gets its first name back. */
 					let stopNaming = () => {};
@@ -284,7 +338,8 @@ export const iconLibrariesModule = defineModule<IconLibrariesSettings>({
 							return;
 						}
 						const query = search.value.trim().toLocaleLowerCase();
-						const later: (() => void)[] = [];
+						seen.disconnect();
+						later.clear();
 						let shown = 0;
 						for (const library of libraries) {
 							const wholeLibrary = library.name.toLocaleLowerCase().includes(query);
@@ -322,23 +377,21 @@ export const iconLibrariesModule = defineModule<IconLibrariesSettings>({
 							for (const { icon, name, original } of icons) {
 								const b = grid.createEl("button", { cls: "opc-icons-item clickable-icon", attr: { "aria-label": name } });
 								press(canvas, el, b, library, name, icon, () => rename(icon, original));
-								later.push(() => b.createEl("img", { attr: { src: dataUrl(store.picture(icon).svg), alt: name, draggable: "false" } }));
+								later.set(b, () => b.createEl("img", { attr: { src: dataUrl(store.picture(icon).svg), alt: name, draggable: "false" } }));
+								seen.observe(b);
 							}
 						}
 						if (!shown) list.createDiv({ cls: "opc-icons-none", text: t("iconLibraries.noMatch") });
 						list.scrollTop = scroll;
-						const paint = () => {
-							const until = performance.now() + BATCH_MS;
-							while (later.length && performance.now() < until) later.shift()!();
-							if (later.length && mine === turn && el.isConnected) window.setTimeout(paint);
-						};
-						paint();
 					};
 					search.addEventListener("input", () => void draw());
 					refresh = draw;
 					void draw();
 				},
-				() => (refresh = null),
+				() => {
+					refresh = null;
+					stopPainting();
+				},
 			);
 		};
 
@@ -347,6 +400,20 @@ export const iconLibrariesModule = defineModule<IconLibrariesSettings>({
 		// Another tab in front (by keyboard, say): the panel's board is gone from view.
 		ctx.registerEvent(app.workspace.on("active-leaf-change", () => void (refresh && !panelBoard?.wrapperEl.isShown() && closePicker())));
 		iconLibrariesHost.api = {
+			orient: async (from, { turn, mirror }) => {
+				const found = await store.symbol(from.lib, from.name, from.unit);
+				if (!found) return null;
+				const { library, symbol, title } = found;
+				const drawn = drawSymbol(symbol, turn, mirror);
+				// "R", "R 90", "R mirrored 90": names for people, told apart by what is drawn.
+				const name = [title, mirror ? "mirrored" : "", turn || ""].filter(Boolean).join(" ");
+				return {
+					file: await store.fileOf(library, name, drawn.svg),
+					info: infoOf(from.lib, symbol, drawn, { ...(turn ? { turn } : {}), ...(mirror ? { mirror } : {}), ...(from.label ? { label: from.label } : {}) }),
+					origin: drawn.origin,
+					was: drawSymbol(symbol, from.turn, from.mirror).origin,
+				};
+			},
 			practice: async (name, text) => {
 				const added = await store.import(name, text);
 				await refresh?.();

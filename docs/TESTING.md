@@ -795,3 +795,16 @@ Automated runtime checks of every item below were run in an isolated Obsidian 1.
 2. **News after an update** (settings, under Interface language): *message too* also shows a message at the next
    update, a tap on it opens the list; *Off* hides the dot and the marks at once. A new installation has no news.
 3. The shortcuts button on the side bar shows a keyboard; with the plugin off, Obsidian's question mark is back.
+
+## Circuits (tutorial 44)
+
+1. Library button → **Import** `Device.kicad_sym` (KiCad's *share/kicad/symbols*, or the panel's link): it opens at
+   once and pictures appear while scrolling. A chip with several parts is listed as "74LS00 A", "74LS00 B"…
+2. Drag R, Q_NPN, LED and GND onto the board: labels R1, Q1, D1, GND; pins sit on the canvas grid.
+3. Pin → pin by dragging, and by clicking one and then the other: a wire without arrowheads. Dropped on a
+   normal card it holds on to its side; dropped on nothing, or `Esc`, there is no wire. One undo step each.
+4. Move, turn and mirror a wired symbol: the wires follow and go round the symbols. A press on a symbol away
+   from its pins still drags it. Read-only boards start no wires.
+5. An ordinary arrow dropped at a pin holds on to it. Drag a wire near one of its ends: that end moves to another
+   pin or card, also on a tall chip; dropped on nothing, the wire stays as it was. A click still selects the wire.
+6. iPad: tap a pin, tap another; also with the pencil, and while the pen tool is on (it must draw, not wire).

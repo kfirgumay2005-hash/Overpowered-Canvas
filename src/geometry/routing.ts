@@ -363,3 +363,64 @@ export function arrowAngle(tip: P, from: P): number {
 	const deg = (Math.atan2(-ux, uy) * 180) / Math.PI;
 	return Math.round((((deg % 360) + 360) % 360) * 1000) / 1000;
 }
+
+/**
+ * A wire between two pins: leaves each one straight ahead, goes round the symbols, and turns as little
+ * as it can. The shortest way over the few lines that matter: through the pins, a step out from them,
+ * halfway between them and beside the boxes.
+ */
+export function wireRoute(a: P, sideA: EdgeSide, b: P, sideB: EdgeSide, boxes: Box[] = [], step = 20): P[] {
+	const DIRS: P[] = [NORMALS.right, NORMALS.bottom, NORMALS.left, NORMALS.top];
+	const lines = (of: (p: P) => number, edges: number[]) =>
+		[...new Set([of(a), of(b), of(add(a, NORMALS[sideA], step)), of(add(b, NORMALS[sideB], step)), Math.round((of(a) + of(b)) / 2 / step) * step, ...edges])].sort((x, y) => x - y);
+	const xs = lines((p) => p.x, boxes.flatMap((r) => [r.minX - step, r.maxX + step]));
+	const ys = lines((p) => p.y, boxes.flatMap((r) => [r.minY - step, r.maxY + step]));
+	/** How much of a segment is in a box or along its edge, where the other pins are. */
+	const inside = (p: P, q: P) => {
+		let sum = 0;
+		for (const r of boxes) {
+			const x = Math.min(Math.max(p.x, q.x), r.maxX) - Math.max(Math.min(p.x, q.x), r.minX);
+			const y = Math.min(Math.max(p.y, q.y), r.maxY) - Math.max(Math.min(p.y, q.y), r.minY);
+			if (x >= 0 && y >= 0) sum += x + y;
+		}
+		return sum;
+	};
+	const w = xs.length;
+	const at = (i: number): P => ({ x: xs[i % w]!, y: ys[Math.floor(i / w)]! });
+	const start = ys.indexOf(a.y) * w + xs.indexOf(a.x);
+	const goal = ys.indexOf(b.y) * w + xs.indexOf(b.x);
+	const first = DIRS.indexOf(NORMALS[sideA]);
+	const last = (DIRS.indexOf(NORMALS[sideB]) + 2) % 4;
+	// A state is a crossing of two lines and the direction the wire came in.
+	const cost = new Map<number, number>([[start * 4 + first, 0]]);
+	const came = new Map<number, number>();
+	const heap = new Heap<number>();
+	heap.push(0, start * 4 + first);
+	const done = new Set<number>();
+	for (let s = heap.pop(); s !== undefined; s = heap.pop()) {
+		if (done.has(s)) continue;
+		done.add(s);
+		const i = s >> 2;
+		const dir = s & 3;
+		if (i === goal && dir === last) {
+			const points: P[] = [];
+			for (let k: number | undefined = s; k !== undefined; k = came.get(k)) points.unshift(at(k >> 2));
+			return simplify(points);
+		}
+		const p = at(i);
+		for (let d = 0; d < 4; d++) {
+			if (d === (dir + 2) % 4 || (i === start && s === start * 4 + first && d !== first)) continue;
+			const x = (i % w) + DIRS[d]!.x;
+			const y = Math.floor(i / w) + DIRS[d]!.y;
+			if (x < 0 || y < 0 || x >= w || y >= ys.length) continue;
+			const next = (y * w + x) * 4 + d;
+			const q = at(next >> 2);
+			const to = cost.get(s)! + Math.abs(q.x - p.x) + Math.abs(q.y - p.y) + inside(p, q) * 10 + (d === dir ? 0 : step * 2);
+			if (to >= (cost.get(next) ?? Infinity)) continue;
+			cost.set(next, to);
+			came.set(next, s);
+			heap.push(to, next);
+		}
+	}
+	return orthogonalRoute(a, sideA, b, sideB, boxes, step);
+}

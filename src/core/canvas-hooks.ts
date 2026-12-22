@@ -11,7 +11,7 @@
  * Every member touched here is documented in docs/INTERNALS.md.
  */
 import type { CanvasFileData } from "../data/json-canvas";
-import type { CanvasEdgeLike, CanvasLike, CanvasMenuLike, CanvasNodeLike, CanvasViewLike } from "../internals/types";
+import type { BBox, CanvasEdgeLike, CanvasLike, CanvasMenuLike, CanvasNodeLike, CanvasViewLike } from "../internals/types";
 import type { CanvasTracker } from "./canvas-tracker";
 import type { PatchFactories, Patcher } from "./patcher";
 import { logError } from "./log";
@@ -73,6 +73,8 @@ export interface InterceptorMap {
 	"node-breakpoint": [node: CanvasNodeLike, show: boolean];
 	/** Before edge.updatePath(). Return true to skip the core path computation. */
 	"edge-update-path": [edge: CanvasEdgeLike];
+	/** edge.getBBox(): return a box to replace the core's, which only knows the middles of the cards' sides. */
+	"edge-bbox": [edge: CanvasEdgeLike];
 	/** Before node.moveAndResize(rect). Return true to block the move (locked items). */
 	"node-move": [node: CanvasNodeLike, rect: { x: number; y: number; width: number; height: number }];
 	/** Before node.startEditing(). Return true to block editing (read-only items). */
@@ -403,6 +405,17 @@ export class CanvasHooks {
 							function (this: CanvasEdgeLike) {
 								if (hub.ask("edge-update-path", this) !== true) next.call(this);
 								hub.emit("edge-path", this);
+							},
+					}),
+			},
+			{
+				kind: "edge",
+				needs: ["edge-bbox"],
+				install: (proto) =>
+					this.patch<CanvasEdgeLike>("edge.getBBox", proto, {
+						getBBox: (next) =>
+							function (this: CanvasEdgeLike) {
+								return (hub.ask("edge-bbox", this) as BBox | undefined) ?? next.call(this);
 							},
 					}),
 			},

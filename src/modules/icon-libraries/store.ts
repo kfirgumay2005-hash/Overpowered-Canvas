@@ -1,10 +1,14 @@
-/** The libraries of the vault: `.excalidrawlib` files and the icons placed from them, in the plugin's folder. */
+/** The libraries of the vault: `.excalidrawlib` and `.kicad_sym` files, and the icons placed from them, in the plugin's folder. */
 import { normalizePath, TFile, TFolder, type App } from "obsidian";
 import { logError } from "../../core/log";
 import { ensureFolder } from "../../settings/files-folder";
 import { iconKey, parseLibrary, renameInLibrary, toPicture, type LibraryIcon, type Picture } from "./excalidraw";
+import { drawSymbol, packSymbols, parseSymbols, type KicadSymbol } from "./kicad";
 
 export const LIBRARY_EXTENSION = "excalidrawlib";
+export const SYMBOLS_EXTENSION = "kicad_sym";
+
+const parse = (extension: string, text: string) => (extension === SYMBOLS_EXTENSION ? parseSymbols(text) : parseLibrary(text));
 
 export interface Library {
 	file: TFile;
@@ -46,7 +50,7 @@ export class LibraryStore {
 
 	async list(): Promise<Library[]> {
 		const own = (f: TFile) => f.parent?.path === this.folder;
-		const files = this.app.vault.getFiles().filter((f) => f.extension === LIBRARY_EXTENSION);
+		const files = this.app.vault.getFiles().filter((f) => f.extension === LIBRARY_EXTENSION || f.extension === SYMBOLS_EXTENSION);
 		files.sort((a, b) => Number(own(b)) - Number(own(a)) || a.basename.localeCompare(b.basename, undefined, { numeric: true }));
 		const out: Library[] = [];
 		const shown = new Set<string>();
@@ -54,7 +58,7 @@ export class LibraryStore {
 			let known = this.parsed.get(file.path);
 			if (known?.mtime !== file.stat.mtime) {
 				const text = await this.app.vault.cachedRead(file);
-				const icons = parseLibrary(text) ?? [];
+				const icons = parse(file.extension, text) ?? [];
 				known = { mtime: file.stat.mtime, icons, drawings: this.drawings(icons) };
 				this.parsed.set(file.path, known);
 			}
@@ -111,24 +115,27 @@ export class LibraryStore {
 
 	picture(icon: LibraryIcon): Picture {
 		let picture = this.pictures.get(icon);
-		if (!picture) this.pictures.set(icon, (picture = toPicture(icon.elements)));
+		if (!picture) this.pictures.set(icon, (picture = icon.symbol ? drawSymbol(icon.symbol) : toPicture(icon.elements)));
 		return picture;
 	}
 
 	/** Keeps a library file in the vault. Null: it is not a library (or an empty one). */
 	async import(fileName: string, text: string): Promise<{ file: TFile; icons: number; known: boolean } | null> {
-		const parsed = parseLibrary(text);
+		// Told apart by what is in it, whatever the file is called.
+		const symbols = parseSymbols(text);
+		const parsed = symbols ?? parseLibrary(text);
 		if (!parsed?.length) return null;
+		const extension = symbols ? SYMBOLS_EXTENSION : LIBRARY_EXTENSION;
 		const icons = parsed.length;
 		const drawings = this.drawings(parsed);
 		const { vault } = this.app;
 		await ensureFolder(this.app, this.folder);
 		const base = safeName(fileName.replace(/\.[^.]*$/, "")) || "Library";
 		for (let i = 1; ; i++) {
-			const path = `${this.folder}/${base}${i > 1 ? ` ${i}` : ""}.${LIBRARY_EXTENSION}`;
+			const path = `${this.folder}/${base}${i > 1 ? ` ${i}` : ""}.${extension}`;
 			const there = vault.getAbstractFileByPath(path);
-			if (!there) return { file: await vault.create(path, text), icons, known: false };
-			if (there instanceof TFile && this.drawings(parseLibrary(await vault.cachedRead(there)) ?? []) === drawings) return { file: there, icons, known: true };
+			if (!there) return { file: await vault.create(path, symbols ? packSymbols(text) : text), icons, known: false };
+			if (there instanceof TFile && this.drawings(parse(extension, await vault.cachedRead(there)) ?? []) === drawings) return { file: there, icons, known: true };
 		}
 	}
 
@@ -146,12 +153,21 @@ export class LibraryStore {
 		if (root instanceof TFolder && !root.children.length) await fileManager.trashFile(root);
 	}
 
-	/** The icon as an SVG file of the vault, made the first time it is used. */
-	async fileOf(library: Library, name: string, icon: LibraryIcon): Promise<TFile> {
+	/** A symbol a card came from; null when its library is gone. */
+	async symbol(lib: string, name: string, unit = 0): Promise<{ library: Library; symbol: KicadSymbol; title: string } | null> {
+		for (const library of await this.list()) {
+			if (library.file.basename !== lib || library.file.extension !== SYMBOLS_EXTENSION) continue;
+			const icon = library.icons.find((i) => i.symbol?.name === name && i.symbol.unit === unit);
+			if (icon?.symbol) return { library, symbol: icon.symbol, title: icon.name || name };
+		}
+		return null;
+	}
+
+	/** A picture as an SVG file of the vault, made the first time it is used. */
+	async fileOf(library: Library, name: string, svg: string): Promise<TFile> {
 		const { vault } = this.app;
 		const folder = `${this.folder}/${library.file.basename}`;
 		await ensureFolder(this.app, folder);
-		const { svg } = this.picture(icon);
 		const base = safeName(name) || "Icon";
 		for (let i = 1; ; i++) {
 			const path = `${folder}/${base}${i > 1 ? ` ${i}` : ""}.svg`;
