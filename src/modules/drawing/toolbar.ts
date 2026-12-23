@@ -117,6 +117,9 @@ export interface ToolbarHost {
 
 export class InkToolbar {
 	readonly el: HTMLElement;
+	/** The card with the tools; scrolls when the screen is too low for all of them. */
+	private readonly tools: HTMLElement;
+	private pressureEl: HTMLInputElement | null = null;
 	private moreEl: HTMLElement | null = null;
 
 	constructor(
@@ -125,7 +128,13 @@ export class InkToolbar {
 	) {
 		this.el = parent.createDiv({ cls: "opc-ink-toolbar", attr: { role: "toolbar", "aria-label": host.t("drawing.toolbar") } });
 		joinTopLane(parent, this.el, LANE_RANK.palette);
+		this.tools = this.el.createDiv({ cls: "opc-ink-tools" });
 		this.el.addEventListener("pointerdown", (e) => e.stopPropagation());
+		// Over a bar that scrolls, the wheel scrolls it and leaves the board alone.
+		this.el.addEventListener("wheel", (e) => {
+			const card = (e.target as HTMLElement).closest<HTMLElement>(".opc-ink-tools, .opc-ink-more");
+			if (card && card.scrollHeight > card.clientHeight + 1) e.stopPropagation();
+		});
 		this.render();
 	}
 
@@ -137,11 +146,13 @@ export class InkToolbar {
 	render(): void {
 		const { t } = this.host;
 		const s = this.host.settings();
-		this.el.empty();
+		const scrolled = this.tools.scrollTop;
+		this.tools.empty();
+		if (this.pressureEl) this.pressureEl.checked = s.pressure;
 		// Another plugin's pencil bar sits at the top centre too: ours goes below it.
 		this.el.toggleClass("mod-below-bar", !!this.el.parentElement?.querySelector(":scope > .canvas-pencil-bar"));
-		const button = (icon: string, label: string, onClick: () => void, active = false, cls = "") => {
-			const b = this.el.createEl("button", { cls: `clickable-icon opc-ink-button ${cls}`, attr: { "aria-label": label, "aria-pressed": String(active) } });
+		const button = (icon: string, label: string, onClick: () => void, active = false, cls = "", parent = this.tools) => {
+			const b = parent.createEl("button", { cls: `clickable-icon opc-ink-button ${cls}`, attr: { "aria-label": label, "aria-pressed": String(active) } });
 			setIcon(b, icon);
 			setTooltip(b, label, { placement: "bottom" });
 			if (active) b.addClass("is-active");
@@ -151,27 +162,27 @@ export class InkToolbar {
 		const panning = this.host.panning();
 		const hidden = this.host.hiddenTools ?? [];
 		for (const { tool, icon, key } of TOOLS) if (!hidden.includes(tool)) button(icon, t(key), () => this.host.update({ tool }), !panning && (s.tool === tool || (tool === "pen" && hidden.includes(s.tool))));
-		this.el.createDiv({ cls: "opc-ink-separator" });
+		this.tools.createDiv({ cls: "opc-ink-separator" });
 		button("move", t("drawing.pan"), () => this.host.togglePan(), panning);
 		button("hand", t("drawing.palm"), () => this.host.update({ penOnly: !s.penOnly }), s.penOnly);
-		this.el.createDiv({ cls: "opc-ink-separator" });
+		this.tools.createDiv({ cls: "opc-ink-separator" });
 		this.renderPens();
-		this.el.createDiv({ cls: "opc-ink-separator" });
+		this.tools.createDiv({ cls: "opc-ink-separator" });
 
 		const colors = [...new Set([...PALETTE, ...s.recent])].slice(0, PALETTE.length + 6);
 		for (const color of colors) {
-			const b = this.el.createEl("button", { cls: "opc-ink-swatch", attr: { "aria-label": color, "aria-pressed": String(color === s.color) } });
+			const b = this.tools.createEl("button", { cls: "opc-ink-swatch", attr: { "aria-label": color, "aria-pressed": String(color === s.color) } });
 			b.style.setProperty("--swatch", color);
 			if (color === s.color) b.addClass("is-active");
 			b.addEventListener("click", () => this.host.update({ color }));
 		}
-		const custom = this.el.createEl("input", { type: "color", cls: "opc-ink-custom-color", attr: { "aria-label": t("drawing.customColor") } });
+		const custom = this.tools.createEl("input", { type: "color", cls: "opc-ink-custom-color", attr: { "aria-label": t("drawing.customColor") } });
 		custom.value = /^#[0-9a-f]{6}$/i.test(s.color) ? s.color : "#000000";
 		custom.addEventListener("change", () => {
 			const recent = [custom.value, ...s.recent.filter((c) => c !== custom.value)].slice(0, 6);
 			this.host.update({ color: custom.value, recent });
 		});
-		this.el.createDiv({ cls: "opc-ink-separator" });
+		this.tools.createDiv({ cls: "opc-ink-separator" });
 
 		const penTool = (PEN_TOOLS as readonly string[]).includes(s.tool) ? (s.tool as PenTool) : null;
 		const sizeOf = () => {
@@ -185,7 +196,7 @@ export class InkToolbar {
 			else this.host.update({ sizes: { ...now.sizes, pen: v } }, render);
 		};
 		const clamp = (v: number) => Math.min(MAX_SIZE, Math.max(MIN_SIZE, Math.round(v * 10) / 10));
-		const sizeBox = this.el.createDiv({ cls: "opc-ink-size-box" });
+		const sizeBox = this.tools.createDiv({ cls: "opc-ink-size-box" });
 		const size = sizeBox.createEl("input", { type: "range", cls: "opc-ink-size", attr: { min: String(MIN_SIZE), max: String(MAX_SIZE), step: "1", "aria-label": t("drawing.size") } });
 		const exact = sizeBox.createEl("input", { type: "number", cls: "opc-ink-size-number", attr: { min: String(MIN_SIZE), max: String(MAX_SIZE), step: "1", inputmode: "decimal", "aria-label": t("drawing.sizeExact") } });
 		// Not a text field until pressed or focused: the system's handwriting input (Scribble on
@@ -243,8 +254,10 @@ export class InkToolbar {
 			}, false, "opc-ink-embed");
 		}
 		if (this.host.handwrite) button("text-cursor-input", t("drawing.handwrite.button"), () => this.host.handwrite?.());
-		button("sliders-horizontal", t("drawing.more"), () => this.toggleMore());
-		button("x", t("drawing.exit"), () => this.host.close(), false, "mod-close");
+		const end = this.tools.createDiv({ cls: "opc-ink-end" });
+		button("sliders-horizontal", t("drawing.more"), () => this.toggleMore(), false, "", end);
+		button("x", t("drawing.exit"), () => this.host.close(), false, "mod-close", end);
+		this.tools.scrollTop = scrolled;
 	}
 
 	/** The pen rack: one tap picks a saved pen; long-press or right-click to update or remove it. */
@@ -255,7 +268,7 @@ export class InkToolbar {
 		const same = (pen: PenPreset) => !!current && pen.tool === current.tool && pen.color === current.color && pen.size === current.size && pen.pressure === current.pressure;
 		s.pens.forEach((pen, i) => {
 			const active = same(pen);
-			const b = this.el.createEl("button", { cls: "clickable-icon opc-ink-pen", attr: { "aria-pressed": String(active) } });
+			const b = this.tools.createEl("button", { cls: "clickable-icon opc-ink-pen", attr: { "aria-pressed": String(active) } });
 			b.style.setProperty("--swatch", pen.color);
 			b.toggleClass("is-active", active);
 			b.toggleClass("is-uniform", !pen.pressure);
@@ -315,7 +328,7 @@ export class InkToolbar {
 			});
 		});
 		if (current && s.pens.length < MAX_PENS && !s.pens.some(same)) {
-			const add = this.el.createEl("button", { cls: "clickable-icon opc-ink-button opc-ink-pen-add", attr: { "aria-label": t("drawing.pens.add") } });
+			const add = this.tools.createEl("button", { cls: "clickable-icon opc-ink-button opc-ink-pen-add", attr: { "aria-label": t("drawing.pens.add") } });
 			setIcon(add, "plus");
 			setTooltip(add, t("drawing.pens.add"), { placement: "bottom" });
 			add.addEventListener("click", () => this.host.update({ pens: [...s.pens, current] }));
@@ -333,7 +346,7 @@ export class InkToolbar {
 	private toggleMore(): void {
 		if (this.moreEl) {
 			this.moreEl.remove();
-			this.moreEl = null;
+			this.moreEl = this.pressureEl = null;
 			return;
 		}
 		const { t } = this.host;
@@ -356,8 +369,9 @@ export class InkToolbar {
 			const cb = row(label).createEl("input", { type: "checkbox" });
 			cb.checked = value;
 			cb.addEventListener("change", () => onChange(cb.checked));
+			return cb;
 		};
-		toggle(t("drawing.pressure"), s.pressure, (v) => this.host.update({ pressure: v }));
+		this.pressureEl = toggle(t("drawing.pressure"), s.pressure, (v) => this.host.update({ pressure: v }));
 		toggle(t("drawing.recognize"), s.recognize, (v) => this.host.update({ recognize: v }));
 		toggle(t("drawing.stickToCards"), s.stickToCards, (v) => this.host.update({ stickToCards: v }));
 		toggle(t("drawing.groupStrokes"), s.groupStrokes, (v) => this.host.update({ groupStrokes: v }));

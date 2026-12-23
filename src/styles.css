@@ -191,7 +191,7 @@ body.canvas-kit-hide-bottom-bar .canvas-card-menu.opc-has-card-buttons > .canvas
 }
 /* Its toolbar sits at the top centre too: ours goes below it. */
 .canvas-wrapper .opc-ink-toolbar.mod-below-bar {
-	top: calc(var(--size-4-3) + 56px);
+	--opc-ink-top: calc(var(--size-4-3) + 56px);
 }
 
 /* Context menus kept inside the visible window (src/ui/menu-fit.ts). */

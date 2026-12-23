@@ -319,6 +319,12 @@ Automated runtime checks of every item below were run in an isolated Obsidian 1.
    phones* → *Side of the screen* → one column on the right that scrolls up and down.
    *Controls bar* → *Phone and tablet* → the bar shrinks/grows. On a computer nothing moves;
    *Controls bar* → *Computer* scales the side controls.
+14. **Tool bars on a phone** (load the app at phone size: 320–430 px wide, and sideways): with the controls bar
+   at the bottom, drawing mode shows a toolbar as wide as the screen, with round colors, that ends above the
+   bottom bars. The same for the highlighter, text color, filter and pages bars. Repeat with *Side of the
+   screen*, with the controls bar at 60 % and 200 %, and with 10 pens and 6 recent colors. Change the setting and
+   turn the phone while the bar is open: it re-fits at once. On a low screen the tools scroll with a finger
+   while ⋯ and ✕ stay in sight; the options card ends above the bottom bars and scrolls too.
 
 ## Manual — Round 3 (user requests, 2026-10-25)
 1. **Double-click speed:** Settings → *Better defaults* → *Double-click speed for new cards* →

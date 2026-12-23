@@ -26,6 +26,12 @@ Notes for working on Overpowered-Canvas (Obsidian plugin, id `overpoweredcanvas`
 - Every new user-facing feature, and every change to what an existing one can do, must also
   update `README.md` (the Features section and the keys table below "You don't have to read…").
   Never edit the part of the README above that line.
+- Every new feature, and every changed text, must be translated into **all** languages before the task is
+  finished: the built-in ones (`src/i18n/locales/`, tutorials included) and every `languages/*.json`.
+  Never leave English text or a missing key for later. Translate from the English with the terms the
+  language file already uses, and quote buttons exactly as they are named there. British English is
+  generated, so it needs nothing. Finish with `node scripts/languages.mjs`: every file complete, no
+  "other marks" remarks.
 - Testing tutorials: run the created or changed tutorials ("Show me") in **English only**. Still
   write and update every tutorial text in all locales, but do not run them in the other languages;
   the owner trusts they behave the same. Run a tutorial in another language only when that
@@ -98,6 +104,11 @@ Notes for working on Overpowered-Canvas (Obsidian plugin, id `overpoweredcanvas`
   the current size while interacting.
 - **z-index:** cards on real maps go past 300, and higher in upper layers. Overlays (live
   stroke, bars) must sit above every card.
+- **Canvas controls are not always a side column.** On phones they are a row across the bottom, and
+  room "beside" them came out as the whole screen: the drawing, marker and filter bars shrank to
+  18 px. Bars along the top take their room from `src/ui/lane-room.ts` (real geometry, never a device
+  check) and keep a minimum width. Check any new bar at 320–430 px with the controls at the bottom
+  *and* at the side. Load the test instance at phone size: the phone bar is only set up when a canvas opens.
 - **Text mapping:** to map rendered text back to Markdown, skip what is not shown (tags, link
   targets, comments) and never match greedily. Refuse an edit that would change more than the
   intended marks.

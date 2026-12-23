@@ -9,15 +9,20 @@
  * make room for each other, so every mode shares this one layout. Lower ranks keep their place; a bar that would cover a bar of a lower
  * rank moves down, just below it (`--opc-lane-offset`, added to the bar's own `top` in CSS). One
  * controller per host re-places the bars whenever one of them or the host changes size, or a bar
- * comes or goes. The host also gets `--opc-lane-side`: the width the side controls take, so a
- * centered palette can be kept clear of them (`max-width: calc(100% - 2 * var(--opc-lane-side))`).
+ * comes or goes.
+ *
+ * The host also gets the room the canvas controls leave (see lane-room.ts): `--opc-lane-side`, the
+ * width of controls at a side; `--opc-lane-inset` and `--opc-lane-shift` for a centered palette
+ * (`left: calc(50% + shift)`, `max-width: calc(100% - 2 * inset)`); and `--opc-lane-bottom`, the
+ * height of a controls row at the bottom, where a tall palette must end.
  */
+import { LANE_GAP as GAP, laneRoom } from "./lane-room";
 
 /** Order of placement: the pages bar first, then search, the tool palettes, the minimap last. */
 export const LANE_RANK = { pages: 0, search: 1, palette: 2, minimap: 3 } as const;
 
 const MEMBER = "opc-top-lane";
-const GAP = 6;
+const ROOM = ["side", "inset", "shift", "bottom"] as const;
 
 class Lane {
 	private readonly members = new Map<HTMLElement, number>();
@@ -43,6 +48,8 @@ class Lane {
 	}
 
 	private readonly watched = new Set<Node>([]);
+	/** The canvas controls whose size is followed (they may load late, or turn from a row to a column). */
+	private readonly controls = new Set<HTMLElement>();
 
 	add(el: HTMLElement, rank: number): void {
 		const parent = el.parentElement;
@@ -69,7 +76,7 @@ class Lane {
 		this.resize.disconnect();
 		this.mutations.disconnect();
 		this.host.win.cancelAnimationFrame(this.frame);
-		this.host.style.removeProperty("--opc-lane-side");
+		for (const name of ROOM) this.host.style.removeProperty(`--opc-lane-${name}`);
 		this.onEmpty();
 	}
 
@@ -81,11 +88,27 @@ class Lane {
 		});
 	}
 
+	private controlBoxes(): DOMRect[] {
+		const found = Array.from(this.host.querySelectorAll<HTMLElement>(":scope > .canvas-controls"));
+		for (const el of [...this.controls])
+			if (!found.includes(el)) {
+				this.controls.delete(el);
+				this.resize.unobserve(el);
+			}
+		for (const el of found)
+			if (!this.controls.has(el)) {
+				this.controls.add(el);
+				this.resize.observe(el);
+			}
+		return found.map((el) => el.getBoundingClientRect());
+	}
+
 	/** Places every bar; exported through `layoutTopLane` for tests and immediate updates. */
 	layout(): void {
 		const host = this.host.getBoundingClientRect();
 		if (host.width === 0) return;
-		this.host.style.setProperty("--opc-lane-side", `${Math.round(sideReserve(this.host, host))}px`);
+		const room = laneRoom(host, this.controlBoxes());
+		for (const name of ROOM) this.host.style.setProperty(`--opc-lane-${name}`, `${Math.round(room[name])}px`);
 		const placed: DOMRect[] = [];
 		const order = [...this.members].sort((a, b) => a[1] - b[1]);
 		for (const [el] of order) el.style.removeProperty("--opc-lane-offset");
@@ -133,18 +156,4 @@ export function joinTopLane(host: HTMLElement, el: HTMLElement, rank: number): (
 /** Places the bars of a host right away (they are otherwise placed on the next frame). */
 export function layoutTopLane(host: HTMLElement): void {
 	lanes.get(laneRoot(host))?.layout();
-}
-
-/**
- * Room the core side controls (zoom, undo, help…) take on either edge of the host, plus a gap:
- * a centered palette narrower than the host minus twice this never reaches them.
- */
-function sideReserve(hostEl: HTMLElement, host: DOMRect): number {
-	let side = 0;
-	for (const el of hostEl.querySelectorAll<HTMLElement>(":scope > .canvas-controls")) {
-		const r = el.getBoundingClientRect();
-		if (r.width === 0) continue;
-		side = Math.max(side, Math.min(r.right - host.left, host.right - r.left));
-	}
-	return side > 0 ? side + GAP : 12;
 }

@@ -678,6 +678,15 @@ class Session {
 			const sameSide = m.left < p.right && m.right > p.left;
 			if (sameSide && m.top - wrapper.top < wrapper.height / 2) top = Math.max(top, m.bottom - wrapper.top + 8);
 		}
+		// The tool bars a step asks to use, too (on a phone they span the screen), unless hardly
+		// anything of the panel would be left (a phone held sideways): there it can be minimized.
+		for (const el of this.canvas.wrapperEl.querySelectorAll<HTMLElement>(".opc-ink-tools, .opc-hl-bar")) {
+			if (!el.isShown()) continue;
+			const m = el.getBoundingClientRect();
+			const below = m.bottom - wrapper.top + 8;
+			const room = wrapper.height - below - (parseFloat(this.canvas.wrapperEl.style.getPropertyValue("--opc-lane-bottom")) || 0);
+			if (m.left < p.right && m.right > p.left && (this.minimized || room >= 160)) top = Math.max(top, below);
+		}
 		this.panel.setCssProps({ "--opc-tutorial-top": top > 0 ? `${Math.round(top)}px` : "" });
 	}
 

@@ -1,6 +1,7 @@
 import { Platform, Setting } from "obsidian";
 import { defineModule } from "../../core/module";
 import { mergeWithDefaults } from "../../settings/settings";
+import { layoutTopLane } from "../../ui/top-lane";
 
 type PhoneBar = "bottom" | "side";
 
@@ -71,6 +72,8 @@ export const toolbarSizeModule = defineModule<ToolbarSizeSettings>({
 			for (const canvas of ctx.canvases()) {
 				if (canvas.wrapperEl.hasAttribute("data-opc-phone-bar")) canvas.wrapperEl.setAttribute("data-opc-phone-bar", ctx.settings.phoneBar);
 				if (canvas.selection.size > 0) canvas.menu.render(true);
+				// The bars along the top make room for the controls where they are now.
+				layoutTopLane(canvas.wrapperEl);
 			}
 		};
 		apply();

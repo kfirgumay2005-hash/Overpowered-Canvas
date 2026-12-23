@@ -34,7 +34,7 @@ body.opc-mod-text-highlight .opc-hl-bar {
 	position: absolute;
 	/* Below the pages bar or the search bar when they need the room (ui/top-lane.ts). */
 	top: calc(var(--size-4-3) + var(--opc-lane-offset, 0px));
-	left: 50%;
+	left: calc(50% + var(--opc-lane-shift, 0px));
 	transform: translateX(-50%);
 	z-index: 16;
 	display: flex;
@@ -44,12 +44,29 @@ body.opc-mod-text-highlight .opc-hl-bar {
 	align-items: center;
 	/* Clear of the side controls; wraps onto a second row on a narrow screen. */
 	width: max-content;
-	max-width: calc(100% - 2 * var(--opc-lane-side, 12px));
+	max-width: max(min(100% - 2 * var(--size-4-3), 200px), 100% - 2 * var(--opc-lane-inset, 12px));
+	/* Many colors on a small screen scroll, above the bottom bars. */
+	max-height: max(
+		80px,
+		100% - var(--size-4-3) - var(--opc-lane-offset, 0px) - max(var(--opc-lane-bottom, 0px), var(--view-bottom-spacing, 0px), env(safe-area-inset-bottom, 0px)) - var(--size-4-2)
+	);
+	overflow-x: hidden;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	touch-action: pan-y;
 	padding: var(--size-4-1) var(--size-4-2);
 	background: var(--background-primary);
 	border: 1px solid var(--background-modifier-border);
 	border-radius: var(--radius-m);
 	box-shadow: var(--shadow-s);
+}
+body.opc-mod-text-highlight .opc-hl-bar > * {
+	flex-shrink: 0;
+}
+body.opc-mod-text-highlight .opc-hl-close {
+	position: sticky;
+	bottom: 0;
+	background: var(--background-primary);
 }
 body.opc-mod-text-highlight .opc-hl-swatch {
 	width: 26px;

@@ -5,7 +5,7 @@
 	left: var(--size-4-4);
 	z-index: calc(var(--layer-popover) - 1);
 	width: min(370px, calc(100% - 2 * var(--size-4-4)));
-	max-height: calc(100% - var(--opc-tutorial-top, var(--size-4-4)) - var(--size-4-4));
+	max-height: calc(100% - var(--opc-tutorial-top, var(--size-4-4)) - max(var(--size-4-4), var(--opc-lane-bottom, 0px) + var(--size-4-2)));
 	overflow-y: auto;
 	padding: var(--size-4-3) var(--size-4-4) var(--size-4-4);
 	background: var(--background-primary);

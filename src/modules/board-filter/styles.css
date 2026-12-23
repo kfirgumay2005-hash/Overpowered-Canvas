@@ -1,13 +1,13 @@
 body.opc-mod-board-filter .opc-filter-bar {
 	position: absolute;
 	top: calc(var(--size-4-2) + var(--opc-lane-offset, 0px));
-	left: 50%;
+	left: calc(50% + var(--opc-lane-shift, 0px));
 	transform: translateX(-50%);
 	z-index: var(--layer-popover);
 	display: flex;
 	align-items: center;
 	gap: var(--size-4-1);
-	max-width: min(720px, calc(100% - 2 * var(--opc-lane-side, 60px)));
+	max-width: min(720px, max(min(100% - 2 * var(--size-4-3), 200px), 100% - 2 * var(--opc-lane-inset, 60px)));
 	padding: var(--size-2-2) var(--size-4-2);
 	background-color: var(--background-primary);
 	border: 1px solid var(--background-modifier-border);
